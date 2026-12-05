@@ -1,0 +1,44 @@
+import blockchain;
+
+array Uint16 [byte; 2];
+
+table RoundConfig {
+    version: byte,
+    spv_type_hash: Byte32,
+    target_height: Uint32,
+    lead_blocks: byte,
+    result_depth: byte,
+    pool_map_hash: Byte32,
+    pool_count: byte,
+    min_stake: Uint64,
+    max_bets: Uint16,
+    bet_deadline: Uint64,
+    collect_deadline: Uint64,
+    seal_deadline: Uint64,
+    settle_after: Uint64,
+    result_deadline: Uint64,
+    refund_wait: Uint64,
+    max_fee: Uint64,
+    rake_bps: Uint16,
+    deposit: Uint64,
+    omit_comp: Uint64,
+    operator_lock: Script,
+}
+
+struct BetNums { choice: byte, stake: Uint64, reserve: Uint64, born: Uint64, }
+table BetEntry { nums: BetNums, payout_lock: Script, }
+vector BetEntryVec <BetEntry>;
+struct SealRef { out_point: OutPoint, block_hash: Byte32, }
+option SealRefOpt (SealRef);
+
+table RoundData {
+    phase: byte, config: RoundConfig, bets: BetEntryVec, comp_paid: Uint64, seal_ref: SealRefOpt,
+}
+
+table BetData {
+    choice: byte,
+    stake: Uint64,
+    refund_after: Uint64,
+    open_refund_after: Uint64,
+    payout_lock: Script,
+}

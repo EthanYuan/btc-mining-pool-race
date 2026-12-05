@@ -1,0 +1,17 @@
+[package]
+name = "race-judge"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Judge a mining pool race from Bitcoin coinbase payouts"
+
+[dependencies]
+btc-tx.workspace = true
+molecule.workspace = true
+
+[build-dependencies]
+molecule-codegen.workspace = true
+
+[dev-dependencies]
+hex = "=0.4.3"

@@ -1,0 +1,9 @@
+[workspace]
+members = ["contracts/race", "crates/race-judge"]
+resolver = "2"
+
+[workspace.dependencies]
+btc-ckb-cell-rules = { git = "https://github.com/EthanYuan/btc-ckb-kit.git", rev = "24b5f25fe36292e284cc11e2760a8d2fef473f7f" }
+btc-tx = { git = "https://github.com/EthanYuan/btc-ckb-kit.git", rev = "24b5f25fe36292e284cc11e2760a8d2fef473f7f" }
+molecule = { version = "=0.9.2", default-features = false }
+molecule-codegen = { version = "=0.9.2", default-features = false }
