@@ -8,7 +8,7 @@ Bet on which mining pool mines a given Bitcoin block. Stakes and payouts happen 
 
 Nobody reports the result. A CKB contract reads the target block's coinbase from an SPV proof, decides which option won, and pays everyone in that same transaction. If the operator goes offline after collecting at least one bet, anyone can finish the round.
 
-> **Status: proof of concept, testnet only, no code yet.**
+> **Testnet PoC. Opening, cancellation, betting and individual refunds run in CKB-VM.**
 
 ## How a round works
 
@@ -32,7 +32,7 @@ Every player's money still has a way out, and none of it needs the operator's si
 
 - **If the operator collected at least one bet and then went offline**, anyone can add the bets it missed, seal the round, send the Bitcoin transaction and settle.
 - **If the operator collected nothing**, the round never runs. Nobody else can add bets to an empty list or seal it. Players take their bets back, with compensation where it applies. After the result deadline the operator can cancel the empty round, and the compensation ends with it.
-- **Bets that never made the list** are refunded by their own clocks, not the round's. Each bet records two times when it is created: a refund time, from which the bettor can take the bet back in full, and a later time from which anyone can do that on the bettor's behalf. A bet is eligible for the list only if its refund time is no earlier than the sealing time, and the page sets the later time to the result deadline.
+- **Bets that never made the list** are refunded by their own clocks, not the round's. Each bet records two times when it is created: a refund time, from which the bettor can authorize its return, and a later time from which anyone can do that on the bettor's behalf. A bet is eligible for the list only if its refund time is no earlier than the sealing time, and the page sets the later time to the result deadline. Each refunded bet pays its recorded lock at least its full capacity less the contract fee ceiling.
 - **Bets the operator left out get compensation on top, under conditions.** The bet itself must be eligible, and either the list still has room or the bet is older than the last entry on the list. The claim pays back the bet's full amount plus a fixed sum from the operator's deposit, for as long as the deposit lasts. It opens at the sealing time and stays open for at least 60 minutes, during which the round cannot be settled. It closes once the round is settled, enters the refund wait, or is cancelled as an empty round. After that, and for bets that do not qualify, only the plain refund remains.
 - **A sealed round that never gets its proofs** is refunded in two transactions, and anyone can send both. Once the round's result deadline has passed, someone requests a full-round refund. The waiting period runs from the moment that request confirms. Once it has passed, the refund transaction can be sent, and it returns every stake. The end of the wait only opens the refund: until the refund transaction confirms, the round can still be settled with valid proofs.
 
@@ -50,14 +50,28 @@ The detailed design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): data str
 
 | Milestone | Status |
 | --- | --- |
-| Contracts run a full round in the test environment | Not started |
+| Contracts run a full round in the test environment | Opening, cancellation, placing bets and individual refunds pass the CKB-VM checks. |
 | Command line runs a full round on testnet | Not started |
 | Operator backend | Not started |
 | Player page | Not started |
 
+## Contract checks
+
+Install stable Rust with rustfmt, Clippy and the RISC-V target. Fetch the locked dependencies once, then run the offline CKB-VM tests.
+
+```sh
+rustup toolchain install stable --profile minimal --component rustfmt,clippy --target riscv64imac-unknown-none-elf
+cargo +stable fetch --locked
+RUSTUP_TOOLCHAIN=stable make check
+```
+
+The round type and proxy lock share one binary. For version 1, the round ID hashes the first input's serialized previous outpoint followed by the round's absolute output index as a little-endian `u64`. The open witness carries the PoolMap variant in the corresponding output's witness. The operator authorizes opening, and another account can supply the deposit. Cancellation consumes the same empty Open round at or after its result deadline and requires an operator input. The VM tests include the complete deposit return.
+
+The PoC test build sets the contract fee ceiling to 1,000,000 shannons (0.01 CKB). A deployment selects its ceiling at build time using `RACE_FEE_CEILING_SHANNONS` and records it with the deployed script.
+
 ## Planned layout
 
-Directories appear with the first code that needs them. None exist yet.
+The contract, its Molecule schema and VM integration tests are in `contracts/race/`.
 
 ```txt
 contracts/race/      The contract; data definitions live here to begin with
