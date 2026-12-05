@@ -8,7 +8,7 @@ Bet on which mining pool mines a given Bitcoin block. Stakes and payouts happen 
 
 Nobody reports the result. A CKB contract reads the target block's coinbase from an SPV proof, decides which option won, and pays everyone in that same transaction. If the operator goes offline after collecting at least one bet, anyone can finish the round.
 
-> **Status: proof of concept, testnet only, no code yet.**
+> **Testnet PoC. Opening and cancellation run in CKB-VM.**
 
 ## How a round works
 
@@ -50,14 +50,28 @@ The detailed design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): data str
 
 | Milestone | Status |
 | --- | --- |
-| Contracts run a full round in the test environment | Not started |
+| Contracts run a full round in the test environment | Opening and cancellation implemented in CKB-VM (R-49, R-83, R-93). |
 | Command line runs a full round on testnet | Not started |
 | Operator backend | Not started |
 | Player page | Not started |
 
+## Contract checks
+
+Install stable Rust with rustfmt, Clippy and the RISC-V target. Fetch the locked dependencies once, then run the offline CKB-VM tests.
+
+```sh
+rustup toolchain install stable --profile minimal --component rustfmt,clippy --target riscv64imac-unknown-none-elf
+cargo +stable fetch --locked
+RUSTUP_TOOLCHAIN=stable make check
+```
+
+The round type and proxy lock share one binary. For version 1, the round ID hashes the first input's serialized previous outpoint followed by the round's absolute output index as a little-endian `u64`. The open witness carries the PoolMap variant in the corresponding output's witness. The operator authorizes opening, and another account can supply the deposit. Cancellation consumes the same empty Open round at or after its result deadline and requires an operator input. The VM tests include the complete deposit return.
+
+The PoC test build sets the contract fee ceiling to 1,000,000 shannons (0.01 CKB). A deployment selects its ceiling at build time using `RACE_FEE_CEILING_SHANNONS` and records it with the deployed script.
+
 ## Planned layout
 
-Directories appear with the first code that needs them. None exist yet.
+The contract, its Molecule schema and VM integration tests are in `contracts/race/`.
 
 ```txt
 contracts/race/      The contract; data definitions live here to begin with

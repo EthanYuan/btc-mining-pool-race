@@ -1,0 +1,28 @@
+[package]
+name = "mining-pool-race"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[features]
+ckb-vm = []
+
+[[bin]]
+name = "mining-pool-race"
+path = "src/main.rs"
+test = false
+bench = false
+required-features = ["ckb-vm"]
+
+[dependencies]
+btc-ckb-cell-rules = { git = "https://github.com/EthanYuan/btc-ckb-kit.git", rev = "24b5f25fe36292e284cc11e2760a8d2fef473f7f" }
+ckb-std = { version = "=1.1.0", default-features = false, features = ["allocator", "ckb-types", "dummy-atomic"] }
+ckb-hash = { version = "=1.1.1", default-features = false, features = ["ckb-contract"] }
+molecule = { version = "=0.9.2", default-features = false }
+
+[build-dependencies]
+molecule-codegen = { version = "=0.9.2", default-features = false }
+
+[dev-dependencies]
+ckb-testtool = "=0.15.1"

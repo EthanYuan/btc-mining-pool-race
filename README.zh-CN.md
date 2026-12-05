@@ -8,7 +8,7 @@
 
 开奖不需要任何人报结果。CKB 合约凭 SPV 证明读到目标区块的 coinbase，自己判定哪个选项胜出，并在同一笔交易里把钱付给所有人。运营方归集了至少一份下注以后离线，任何人都能替它把这一局办完。
 
-> **状态：PoC，只用于测试网，还没有代码。**
+> **测试网 PoC。建局和取消已在 CKB-VM 跑通。**
 
 ## 一局怎么进行
 
@@ -50,14 +50,28 @@
 
 | 里程碑 | 状态 |
 | --- | --- |
-| 合约在测试环境里走完一局 | 未开始 |
+| 合约在测试环境里走完一局 | 建局和取消已在 CKB-VM 跑通（R-49、R-83、R-93） |
 | 命令行在测试网走完一局 | 未开始 |
 | 运营方后台 | 未开始 |
 | 玩家页面 | 未开始 |
 
+## 合约检查
+
+安装 stable Rust、rustfmt、Clippy 与 RISC-V 目标。首次下载锁定依赖后，CKB-VM 测试可离线运行。
+
+```sh
+rustup toolchain install stable --profile minimal --component rustfmt,clippy --target riscv64imac-unknown-none-elf
+cargo +stable fetch --locked
+RUSTUP_TOOLCHAIN=stable make check
+```
+
+本局 type 和代理锁共用一份二进制。版本 1 的 `round_id` 取第一个输入序列化的前序 outpoint，拼接 Round 在输出里的绝对序号（小端 `u64`），然后计算 CKB 哈希。建局 witness 在该输出同序号处携带 PoolMap 分支。运营方授权建局，押金可以由第三方提供。结果截止后，取消交易消费同一枚名单为空的 Open Round，并要求运营方提供授权输入。VM 测试跑通了押金全额返还。
+
+PoC 测试构建将合约手续费硬上限设为 1,000,000 shannon（0.01 CKB）。部署时通过 `RACE_FEE_CEILING_SHANNONS` 在构建阶段选定上限，随实际部署的脚本记录。
+
 ## 计划中的目录
 
-目录随第一份代码出现，现在还没有。
+合约、Molecule 数据结构和 VM 集成测试在 `contracts/race/`。
 
 ```txt
 contracts/race/      合约，数据定义先放在里面

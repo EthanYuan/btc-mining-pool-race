@@ -13,7 +13,7 @@ This repository is the Bitcoin mining pool race: contract, transaction building,
 ## How to work
 
 1. **One slice at a time.** Write the tests first, name them after the rule or case IDs in the design docs, then write the implementation.
-2. **Done means `make check` is green.** It uses fixtures only and never touches the network. The first slice introduces this command; it does not exist yet. Checks that need testnet go under `make e2e` and are run by hand at milestones.
+2. **Done means `make check` is green.** It uses fixtures only and never touches the network. Checks that need testnet go under `make e2e` and are run by hand at milestones.
 3. **A slice lands on main as one commit.** Work on a short-lived branch. The commit message says what is now possible and which rule IDs are covered. Refactors, toolchain changes and doc fixes get their own commits, never mixed with a feature.
 4. **Update progress in the same commit.** Update the progress table in both READMEs, and tick the slice in your local `PLAN.md`.
 5. **Negative tests must prove they can fail.** Every rule that guards funds has at least one negative test. Before committing, remove the rule temporarily, confirm the test turns red, then restore it. The detailed design has a table of what each rule stops; each row maps to one negative test.
@@ -37,7 +37,7 @@ This repository is the Bitcoin mining pool race: contract, transaction building,
 
 ## Toolchain
 
-The actual commands go here once the first slice wires them up. The contract build notes are the same as the kit's; see AGENTS.md in `btc-ckb-kit`.
+From the repository root, run `cargo +stable fetch --locked` once, then `RUSTUP_TOOLCHAIN=stable make check` for native and RISC-V linting, the release contract and offline CKB-VM tests. The target is `riscv64imac-unknown-none-elf` with `-C passes=lower-atomic`.
 
 - Contract tests use ckb-testtool. Bitcoin-side fixtures come from real blocks.
 
