@@ -1,0 +1,77 @@
+.practice-hint {
+  margin-bottom: 12px;
+  text-align: center;
+}
+.practice-pick {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.practice-pick span {
+  display: grid;
+  margin-right: auto;
+}
+.practice-pick small {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.practice-pick > b {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.practice-progress {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 12px;
+}
+.practice-progress i {
+  height: 4px;
+  flex: 1;
+  background: var(--line);
+  border-radius: 4px;
+}
+.practice-progress i[data-reached='true'] {
+  background: var(--accent);
+}
+.practice-actions {
+  display: flex;
+  align-items: center;
+  margin: 16px 0 10px;
+  gap: 8px;
+}
+.practice-actions .square {
+  width: 44px;
+  height: 48px;
+  background: var(--raised);
+  flex-shrink: 0;
+}
+.practice-actions .primary {
+  font-size: 14px;
+  padding: 6px;
+}
+.practice-result {
+  margin: 8px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  font-size: 12px;
+}
+.practice-result > b {
+  display: block;
+  font-size: clamp(18px, 2vw, 24px);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.practice-result[data-net^='-'] > b {
+  color: var(--alert);
+}
+.practice-ticket .hint {
+  margin-top: 14px;
+}
+.practice-receipt {
+  margin-top: 18px;
+}
+.practice-receipt .flex {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  gap: 8px;
+}
