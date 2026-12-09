@@ -307,3 +307,94 @@ export function refundBet(d: Deployment, cell: ccc.Cell) {
   tx.addOutput({ lock: b.payoutLock, capacity: cell.cellOutput.capacity });
   return tx;
 }
+export function collect(
+  d: Deployment,
+  current: Born,
+  incoming: Born[],
+  fund: ccc.Cell,
+) {
+  const { cell } = current,
+    a = readRound(d, cell),
+    c = a.config,
+    type = checkedType(d, cell);
+  owner(c, fund);
+  check(
+    a.phase === 0 && incoming.length && incoming.length <= c.maxBets,
+    "invalid batch",
+  );
+  const openedAt = a.openedAt || current.height;
+  let capacity = cell.cellOutput.capacity;
+  const fresh = incoming.map((b) => {
+    const { terms: t, payoutLock } = readBet(d, b.cell),
+      stake = b.cell.cellOutput.capacity;
+    check(
+      checkedType(d, b.cell).eq(type) &&
+        t.period === a.period &&
+        t.choice < c.poolCount &&
+        stake >= c.minStake &&
+        timed(t.refundAfter, ABS) >= timed(c.sealDeadline, ABS) &&
+        b.height > openedAt &&
+        b.timestamp <= c.betDeadline * 1000n,
+      "ineligible bet",
+    );
+    capacity += stake;
+    return { nums: { choice: t.choice, stake, born: b.height }, payoutLock };
+  });
+  const rows = [...a.bets, ...fresh].sort((x, y) =>
+      Number(x.nums.born - y.nums.born),
+    ),
+    out = rows.slice(c.maxBets);
+  check(
+    out.every((e) => !fresh.includes(e)),
+    "incoming bet outside roster",
+  );
+  const tx = transaction(d, [cell, ...incoming.map((b) => b.cell), fund]);
+  check(
+    new Set(tx.inputs.map((i) => ccc.hexFrom(i.previousOutput.toBytes())))
+      .size === tx.inputs.length,
+    "duplicate input",
+  );
+  tx.headerDeps = [
+    ...new Set([
+      ...(a.openedAt ? [] : [current.blockHash]),
+      ...incoming.map((x) => x.blockHash),
+    ]),
+  ];
+  for (const row of out) capacity -= row.nums.stake;
+  addRound(
+    tx,
+    type,
+    { ...a, bets: rows.slice(0, c.maxBets), openedAt },
+    capacity,
+  );
+  for (const row of out)
+    tx.addOutput({ lock: row.payoutLock, capacity: row.nums.stake });
+  return tx;
+}
+
+export function admit(d: Deployment, current: Born, candidates: Born[]) {
+  const a = readRound(d, current.cell),
+    c = a.config,
+    type = checkedType(d, current.cell);
+  check(a.phase === 0, "round closed");
+  const filtered = candidates.filter((b) => {
+    const { terms: t } = readBet(d, b.cell);
+    return (
+      type.eq(checkedType(d, b.cell)) &&
+      a.period === t.period &&
+      t.choice < c.poolCount &&
+      b.cell.cellOutput.capacity >= c.minStake &&
+      b.height > (a.openedAt || current.height) &&
+      b.timestamp <= c.betDeadline * 1000n &&
+      timed(t.refundAfter, ABS) >= timed(c.sealDeadline, ABS)
+    );
+  });
+  const roster: { height: bigint; b?: Born }[] = a.bets.map((x) => ({
+    height: x.nums.born,
+  }));
+  for (const b of filtered) roster.push({ height: b.height, b });
+  return roster
+    .sort((x, y) => Number(x.height - y.height))
+    .slice(0, c.maxBets)
+    .flatMap((row) => (row.b ? [row.b] : []));
+}

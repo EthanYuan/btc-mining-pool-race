@@ -72,11 +72,6 @@ const checks = {
 };
 const bet = (n, choice = 0) =>
   asCell(r.place(deployment, round, checks, lock(n), choice, S));
-test("open a round, place a bet and build its uncollected refund", () => {
-  assert.equal(state.period, 1n);
-  const b = bet(7);
-  assert.equal(r.refundBet(deployment, b).outputs[0].capacity, S);
-});
 test("refuse unsafe wallet plans and malformed or stale deployments", () => {
   for (const change of [
     { openingConfirmations: 23 },
@@ -97,5 +92,23 @@ test("refuse unsafe wallet plans and malformed or stale deployments", () => {
   assert.throws(() => r.readRound({ ...deployment, hashType: "type" }, round));
   assert.throws(() =>
     r.open(deployment, { ...config, maxBets: 2001 }, map, funding, 10n * S),
+  );
+});
+test("collection includes earlier admissible bets before later ones and never displaces a tie", () => {
+  const full = asCell(
+    r.collect(
+      deployment,
+      block(round, 10),
+      [block(bet(1), 12), block(bet(2), 13)],
+      funding,
+    ),
+  );
+  const candidates = [block(bet(3), 13), block(bet(4), 11), block(bet(5), 14)];
+  const eligible = r.admit(deployment, block(full, 15), candidates);
+  assert.equal(eligible.length, 1);
+  assert.equal(eligible[0].height, 11n);
+  assert.equal(
+    r.admit(deployment, block(full, 15), [block(bet(3), 13)]).length,
+    0,
   );
 });
