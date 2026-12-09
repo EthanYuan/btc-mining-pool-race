@@ -4,7 +4,7 @@ import { Bets, Rankings } from './components/Bets.tsx'
 import { Trends } from './components/Charts.tsx'
 import { Notice } from './components/Notice.tsx'
 import { RoundHeader, Schedule } from './components/RoundHeader.tsx'
-import { Details, Help, Inspect } from './components/RoundInfo.tsx'
+import { Details, Inspect } from './components/RoundInfo.tsx'
 import { SamplePlayer, Settings } from './components/SamplePlayer.tsx'
 import { locateStep, useReplayLink } from './lib/replay.ts'
 import { TopBar } from './components/TopBar.tsx'
@@ -19,7 +19,7 @@ import { formatCkb } from './lib/format.ts'
 import { RefsContext, useFeed, useLanguage, useShowRefs, useTheme } from './state.ts'
 
 type Page = 'arena' | 'trends' | 'ranks' | 'bets'
-type Overlay = 'help' | 'settings' | 'details' | 'saved' | number | null
+type Overlay = 'settings' | 'details' | 'saved' | number | null
 export default function App({ source }: { source: PlayerSource }) {
   if (source.kind === 'testnet') return <LivePlayer source={source} />
   return (
@@ -204,14 +204,7 @@ function Player() {
               open={() => pick(lobby.find((x) => current(x).stage === 'betting_open') ?? lobby[0])}
             />
           )}
-          <button className="explain" onClick={() => open('help')}>
-            <Icon name="help" />
-            <span>
-              <b>{t.help}</b>
-              <Rule r={t.shortPlay} />
-            </span>
-            <Icon name="right" />
-          </button>
+          <p className="hint"><Rule r={t.shortPlay} /></p>
         </aside>
       </div>
     </>
@@ -223,7 +216,6 @@ function Player() {
           {...{ tab, go, setLanguage, settings, event: event.event, count: drafts.length + (game ? 1 : 0) }}
           replay={replay && tab === 'arena'}
           toggleReplay={showPlayer}
-          help={() => open('help')}
         />
         <main className={replay && tab === 'arena' ? 'wrap is-replay' : 'wrap'}>
           {tab === 'arena' &&
@@ -259,7 +251,6 @@ function Player() {
           </footer>
         </main>
         {dialog === 'details' && <Details r={r} pick={pick} close={close} />}
-        {dialog === 'help' && <Help close={close} />}
         {dialog === 'settings' && (
           <Settings {...{ close, start, theme, choose, showRefs }} toggle={() => setRefs(!showRefs)} />
         )}

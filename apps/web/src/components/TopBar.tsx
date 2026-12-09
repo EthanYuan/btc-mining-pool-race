@@ -1,6 +1,7 @@
 import { useCopy, type Language } from '../copy/index.ts'
 import { usePlayer } from '../data/index.ts'
 import { enterPlayground, leavePlayground } from '../lib/mode.ts'
+import { RaceQuestionsEntry } from './RaceQuestions.tsx'
 import { Horse, Icon } from './ui.tsx'
 
 interface Props {
@@ -8,7 +9,6 @@ interface Props {
   go: (tab: Props['tab']) => void
   setLanguage: (language: Language) => void
   settings: () => void
-  help: () => void
   count: number
   event: number
   replay: boolean
@@ -20,7 +20,7 @@ const nav = [
   ['ranks', 'trophy'],
   ['bets', 'ticket'],
 ] as const
-export function TopBar({ tab, go, setLanguage, settings, help, count, event, replay, toggleReplay }: Props) {
+export function TopBar({ tab, go, setLanguage, settings, count, event, replay, toggleReplay }: Props) {
   const { demo } = usePlayer()
   const t = useCopy()
   const lang = t.zh ? 'zh-CN' : 'en'
@@ -66,9 +66,7 @@ export function TopBar({ tab, go, setLanguage, settings, help, count, event, rep
               {t.playground}
             </a>
           )}
-          <button className="square" aria-label={t.help} title={t.help} onClick={help}>
-            <Icon name="help" />
-          </button>
+          <RaceQuestionsEntry />
           <button className="lang" onClick={() => setLanguage(t.zh ? 'en' : 'zh-CN')} aria-label={t.language}>
             <Icon name="globe" size={16} />
             {t.zh ? 'EN' : '中文'}
