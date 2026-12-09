@@ -371,6 +371,112 @@ export function collect(
     tx.addOutput({ lock: row.payoutLock, capacity: row.nums.stake });
   return tx;
 }
+export function distribute(a: Round, winner?: number) {
+  const bets = a.bets;
+  check(bets.length > 0 && bets.length <= 2000, "empty or excessive roster");
+  const pot = bets.reduce((v, b) => v + b.nums.stake, a.carry);
+  check(pot <= MAX && a.config.rakeBps <= 1000, "pot or rate overflow");
+  const chosen = bets.filter(
+    (b) => winner === undefined || b.nums.choice === winner,
+  );
+  const winning = chosen.reduce((v, b) => v + b.nums.stake, 0n);
+  const fee =
+    winner === undefined || !winning
+      ? 0n
+      : (pot * BigInt(a.config.rakeBps)) / 10000n;
+  const amount = winner === undefined ? pot - a.carry : pot - fee;
+  const payouts = chosen.map((b) => ({
+    lock: b.payoutLock,
+    amount: (amount * b.nums.stake) / winning,
+  }));
+  let dust = amount - payouts.reduce((n, o) => n + o.amount, 0n);
+  for (const p of payouts)
+    if (dust > 0n) {
+      p.amount++;
+      dust--;
+    }
+  return {
+    fee,
+    payouts,
+    carry: winner === undefined ? a.carry : winning ? 0n : pot,
+  };
+}
+function finish(
+  tx: ccc.Transaction,
+  current: Born,
+  a: Round,
+  witness: ccc.Hex,
+  winner?: number,
+) {
+  const { carry, payouts } = distribute(a, winner);
+  let capacity = current.cell.cellOutput.capacity;
+  for (const p of payouts) {
+    tx.addOutput({ lock: p.lock, capacity: p.amount });
+    capacity -= p.amount;
+  }
+  addRound(
+    tx,
+    current.cell.cellOutput.type!,
+    { ...a, phase: 3, bets: [], openedAt: 0n, carry, sealRef: undefined },
+    capacity,
+  );
+  tx.setWitnessArgs(0, { inputType: witness });
+  check(tx.toBytes().length + 4 <= 512000, "transaction exceeds size limit");
+  return tx;
+}
+export function advance(
+  d: Deployment,
+  current: Born,
+  action: "seal" | "request" | "refund",
+) {
+  const { cell, blockHash } = current,
+    a = readRound(d, cell),
+    c = a.config;
+  const before = { seal: 0, request: 1, refund: 2 }[action];
+  check(a.phase === before && a.bets.length, "invalid round transition");
+  const tx = transaction(d, [
+    {
+      ...cell,
+      since: [c.sealDeadline, c.resultDeadline, c.refundWait][before]!,
+    },
+  ]);
+  if (action === "refund") return finish(tx, current, a, "0x02000000");
+  if (action === "request") {
+    tx.headerDeps.push(blockHash);
+    a.sealRef = { outPoint: cell.outPoint, blockHash };
+  }
+  addRound(
+    tx,
+    checkedType(d, cell),
+    { ...a, phase: before + 1 },
+    cell.cellOutput.capacity,
+  );
+  return tx;
+}
+export function close(
+  d: Deployment,
+  current: ccc.Cell,
+  fund?: ccc.Cell,
+  keep?: bigint,
+) {
+  const a = readRound(d, current);
+  check(!a.bets.length && (a.phase === 3 || a.phase === 0), "active period");
+  if (fund) owner(a.config, fund);
+  check(fund || (a.carry && a.phase === 0), "operator required");
+  const tx = transaction(d, [
+    { ...current, since: a.phase === 0 ? a.config.resultDeadline : 0n },
+    ...(fund ? [fund] : []),
+  ]);
+  if (a.carry) {
+    const value = keep ?? current.cellOutput.capacity;
+    check(
+      a.phase === 3 || value >= current.cellOutput.capacity - a.config.maxFee,
+      "excessive withdrawal",
+    );
+    addRound(tx, checkedType(d, current), { ...a, phase: 3 }, value);
+  }
+  return tx;
+}
 
 export function admit(d: Deployment, current: Born, candidates: Born[]) {
   const a = readRound(d, current.cell),
