@@ -78,3 +78,4 @@ Run `make setup` once and `make check` offline.
 | Play recorded rounds from an isolated sample source | `make check` |
 | Explain pool rules and evidence in English and Chinese | `make check` |
 | Place and replay a simulated bet in Playground | `make check` |
+| Render pool standings, round evidence and observer notices | `make check` |
