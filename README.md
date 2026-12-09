@@ -60,3 +60,4 @@ Run `make setup` once and `make check` offline.
 | Settle a sealed round against the committed Bitcoin block | `make check` |
 | Open a timed refund window and accept a late valid proof | `make check` |
 | Measure a full roster for all four round exits in CKB-VM | `make check` |
+| Check whether a confirmed bet was omitted from the roster | `make check` |
