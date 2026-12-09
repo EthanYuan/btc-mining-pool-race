@@ -10,6 +10,7 @@ use ckb_std::{
 };
 use molecule::prelude::{Entity, Reader};
 const OPEN: u8 = 0;
+const SEALED: u8 = 1;
 fn floor(amount: u64, index: usize) -> Result<()> {
     if load_cell_capacity(index, OUT)? < amount {
         return Err(Error::Capacity);
@@ -33,7 +34,25 @@ pub fn validate(a: &RoundData, b: &RoundData, pos: usize, more: bool) -> Result<
         }
         return collect(a, b, pos);
     }
-    Err(Error::Shape)
+    if a.bets().is_empty() {
+        return Err(Error::Shape);
+    }
+    let available = load_cell_capacity(0, IN)?
+        .checked_sub(cfg.max_fee().unpack())
+        .ok_or(Error::Capacity)?;
+    let since = load_input_since(0, IN)?;
+    match phase {
+        (OPEN, SEALED) => {
+            let deadline = cfg.seal_deadline();
+            if config::absolute(since)? < config::absolute(deadline.unpack())? {
+                return Err(Error::Since);
+            }
+            let expected = a.clone().as_builder().phase(b.phase()).build();
+            same(expected.as_slice(), b.as_slice())?;
+            floor(available, pos)
+        }
+        _ => Err(Error::Shape),
+    }
 }
 
 struct Incoming {
