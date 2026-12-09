@@ -72,3 +72,4 @@
 | 构造封盘、退款和续期交易 | `make check` |
 | 构造 Bitcoin 封盘承诺并逐字节复核结算 | `make check` |
 | 还原开期交易并独立核验两条链 | `make check` |
+| 按奖池独立判断主办方下一步操作 | `make check` |
