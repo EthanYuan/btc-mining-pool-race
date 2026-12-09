@@ -46,31 +46,10 @@ Every player's money still has a way out, and none of it needs the operator's si
 
 The detailed design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): data structures, the rules for each transaction, what each rule stops, and the test cases. It is in Chinese for now; an English version will follow once the rules settle.
 
-## Progress
+## Checks available in this branch
 
-| Milestone | Status |
-| --- | --- |
-| Contracts run a full round in the test environment | Not started |
-| Command line runs a full round on testnet | Not started |
-| Operator backend | Not started |
-| Player page | Not started |
+Run `make setup` once and `make check` offline.
 
-## Planned layout
-
-Directories appear with the first code that needs them. None exist yet.
-
-```txt
-contracts/race/      The contract; data definitions live here to begin with
-crates/race-judge/   Judging: pool mapping and the 90% rule
-crates/race-sdk/     Transaction building
-apps/                Operator backend and settlement command line; later the player page
-deployments/         Deployment info: networks, contract addresses, SPV instance
-```
-
-## Dependencies
-
-[`btc-ckb-kit`](https://github.com/EthanYuan/btc-ckb-kit): the shared kit that lets a CKB contract verify Bitcoin transactions.
-
-## License
-
-[MIT](LICENSE)
+| Change | Check |
+|---|---|
+| Open a pool and cancel or renew an empty round | `make check` |
