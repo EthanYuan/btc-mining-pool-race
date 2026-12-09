@@ -13,6 +13,7 @@ use ckb_std::{
     },
 };
 
+mod bet;
 mod config;
 mod round;
 mod blockchain {
@@ -29,6 +30,7 @@ entry!(main);
 default_alloc!(4_096, 2_097_152, 64);
 
 const ROUND: u8 = 1;
+const BET: u8 = 2;
 
 #[repr(i8)]
 #[derive(Clone, Copy)]
@@ -43,6 +45,7 @@ enum Error {
     Capacity,
     Since,
     OtherRound,
+    Bet,
     ForeignTypedInput = 41,
     MissingAuthorization = 42,
     WrongOutputLock = 43,
@@ -142,6 +145,7 @@ fn validate() -> Result<()> {
             Some(ROUND) if optional(load_cell_capacity(1, Source::GroupOutput))?.is_none() => {
                 round::open(&script, &script_hash, &args, index)
             }
+            Some(BET) => bet::place(&script, &script_hash),
             _ => Err(Error::Shape),
         },
         (Some(ROUND), Some(index))
@@ -153,6 +157,7 @@ fn validate() -> Result<()> {
         (Some(ROUND), None) if optional(load_cell_capacity(1, Source::GroupInput))?.is_none() => {
             round::cancel()
         }
+        (Some(BET), None) => bet::refund(),
         _ => Err(Error::Shape),
     }
 }
