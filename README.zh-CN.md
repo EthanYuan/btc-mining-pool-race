@@ -63,3 +63,4 @@
 | 复核已确认注单是否漏收 | `make check` |
 | 在离线报告中逐条展示入池证据 | `make check` |
 | 用 SQLite 保存可回滚的个人注单历史 | `make check` |
+| 从 CKB 恢复赛期并处理重组 | `make check` |
