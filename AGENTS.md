@@ -4,16 +4,16 @@ This repository is the Bitcoin mining pool race: contract, transaction building,
 
 ## Boundaries
 
-- **Depend on `btc-ckb-kit` only.** Verifying Bitcoin transactions, checking commitments and checking outputs by position all come from the kit. Do not write a second copy here. If the kit lacks something, add a slice to the kit first.
-- **No dependency on `btc-ckb-pay`, and none the other way.** Anything both need goes into the kit.
-- **Pin the kit by commit.** Reference `btc-ckb-kit` as a git dependency at a fixed revision of its main branch.
+- Use the pinned ckb-bitcoin-spv verification crates for Rust and @ckb-ccc/bitcoin for browser and Node clients. Keep Bitcoin parsing, proofs and commitments in those dependencies. Pin both revisions in `scripts/dependencies.sh`.
+- **No dependency on `btc-ckb-pay`, and none the other way.**
+- Keep the feed and the proof provider independently replaceable. A third party must be able to reconstruct a settlement without the player feed.
 - **Networks, contract addresses and the SPV instance come from the deployment info, never from constants in code.** SPV instances do get replaced.
 - **Test wallet private keys are never committed.**
 
 ## How to work
 
 1. **One slice at a time.** Write the tests first, name them after the rule or case IDs in the design docs, then write the implementation.
-2. **Done means `make check` is green.** It uses fixtures only and never touches the network. The first slice introduces this command; it does not exist yet. Checks that need testnet go under `make e2e` and are run by hand at milestones.
+2. **Done means `make check` is green.** It uses fixtures only and never touches the network. Checks that need testnet go under `make e2e` and are run by hand at milestones.
 3. **A slice lands on main as one commit.** Work on a short-lived branch. The commit message says what is now possible and which rule IDs are covered. Refactors, toolchain changes and doc fixes get their own commits, never mixed with a feature.
 4. **Update progress in the same commit.** Update the progress table in both READMEs, and tick the slice in your local `PLAN.md`.
 5. **Negative tests must prove they can fail.** Every rule that guards funds has at least one negative test. Before committing, remove the rule temporarily, confirm the test turns red, then restore it. The detailed design has a table of what each rule stops; each row maps to one negative test.
@@ -26,7 +26,7 @@ This repository is the Bitcoin mining pool race: contract, transaction building,
 - Reader-facing documents exist in English and Chinese: `NAME.md` is English, `NAME.zh-CN.md` is the Chinese translation. Today that means the README; later also anything under `docs/`.
 - Change both versions in the same commit. If they disagree, the English one wins.
 - The design doc is the exception for now: `docs/design.zh-CN.md` exists in Chinese only, and it is the authority until an English version is added.
-- Contracts and off-chain code are both Rust. Another language is used only where a front end truly needs it, which for now means the player page.
+- Use TypeScript and CCC for the SDK and web client. Keep contracts in Rust. Use Rust for the feed and independent omission report.
 
 ## Commits and pushes
 
@@ -37,7 +37,7 @@ This repository is the Bitcoin mining pool race: contract, transaction building,
 
 ## Toolchain
 
-The actual commands go here once the first slice wires them up. The contract build notes are the same as the kit's; see AGENTS.md in `btc-ckb-kit`.
+Run `make setup` from the root once, then `make preflight` offline. Use Rust 1.100.0 from `rust-toolchain.toml`, rustfmt, Clippy, clang, Python 3.11+, GNU Make, Node 22.12+ and the `riscv64imac-unknown-none-elf` target.
 
 - Contract tests use ckb-testtool. Bitcoin-side fixtures come from real blocks.
 
@@ -46,6 +46,6 @@ The actual commands go here once the first slice wires them up. The contract bui
 Rules and test cases come from the design docs, written in Chinese:
 
 - [docs/design.zh-CN.md](docs/design.zh-CN.md), 《矿池赛马 PoC 详细设计》 (detailed design): data structures, the rules for each transaction, the case tables. Rule IDs look like 建-1, 注-4, 归-3, 局-1, 结-9; case IDs look like R-50
-- [The kit's design doc](https://github.com/EthanYuan/btc-ckb-kit/blob/main/docs/design.zh-CN.md), an excerpt of 《PoC 工作分解与共用设计》 (work breakdown and shared design): sections 4 and 5, how SPV is used and the commitment format
+- [BTCC specification and vectors](https://github.com/Chengxing-Alter-Ego/ckb-bitcoin-spv/tree/fd8ba4257020306c6bae466b0748bd1e42325de0/verification).
 
 Not in any repository: 《矿池赛马 PoC 概要设计》 (outline design; the README covers the same ground) and 《PoC 交付物与仓库拆分》 (deliverables and repository split), with the module table for the race and the delivery paths in section 6. Their location on the owner's machine is in `AGENTS.local.md`, which is not committed. If you cannot read them, ask the owner.
