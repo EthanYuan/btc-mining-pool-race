@@ -1,0 +1,31 @@
+<aside id="rules" popover>
+  <div class="dialog-head"><h2><span lang="zh-CN">漏单率怎么算？</span><span lang="en">How is the rate calculated?</span></h2>
+  <button popovertarget="rules" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr">关闭 / Close</span></button></div>
+  <div lang="zh-CN">
+    <h3>漏单笔数 ÷ 应入池笔数</h3>
+    <p>只看已确认封盘的期次。每期先数合格的下注，最多算到名额上限。把各期的漏单笔数相加，再除以各期应入池的总笔数。</p>
+    <h3>哪些算漏单？</h3>
+    <p>按下注所在的 CKB 区块从早到晚分配名额。该进名单却没进，就算漏单。收了后面的下注也不能抵消前面的漏单。之后退款、分奖或奖金累积都不改变记录。</p>
+    <p>假如同一块里有 5 笔合格下注，只剩 3 个名额，收满 3 笔就不算漏单。如果只收了 2 笔，就漏了 1 笔。无法确定具体是哪一笔时，只给出可能的注额范围。</p>
+    <h3>报告能说明什么？</h3>
+    <p>涉及注额不等于实际损失。报告只核对快照里列出的奖池和交易，无法判断漏单原因或数据源是否完整。即使漏单率为零，也不能证明同一块里的选择公平。</p>
+  </div>
+  <div lang="en">
+    <h3>Missed bets ÷ expected bets</h3>
+    <p>Count only confirmed, sealed rounds. For each round, count eligible bets up to the seat limit. Divide total omissions by the sum of those counts.</p>
+    <h3>What counts as missed?</h3>
+    <p>Allocate places in CKB block order and check the first sealed roster. Accepting a later bet cannot make up for an earlier omission. Refunds, payouts and rollovers never change this record.</p>
+    <p>If five bets share a block with three places left, accepting three fills the quota. Accepting two leaves one omission. When the individual bet cannot be identified, the report shows the possible stake range.</p>
+    <h3>Limits of the report</h3>
+    <p>Affected stakes can be refunded. This snapshot covers only the listed pools and records. It cannot establish intent, completeness or fair selection among tied bets, even at zero omissions.</p>
+  </div>
+</aside>
+<aside id="download" popover>
+  <div class="dialog-head"><h2><span lang="zh-CN">下载数据</span><span lang="en">Download data</span></h2>
+  <button popovertarget="download" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr">关闭 / Close</span></button></div>
+  <a href="report.json" download><span lang="zh-CN">统计报告</span><span lang="en">Report</span><code>report.json</code><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg></a>
+  <a href="evidence.json" download><span lang="zh-CN">复算证据</span><span lang="en">Replay evidence</span><code>evidence.json</code><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg></a>
+  <p lang="zh-CN">用原始交易重新计算，可核对这份报告的数字。证据文件可能包含收款脚本。</p>
+  <p lang="en">Replay the transactions to verify the figures. Evidence may include payment scripts.</p>
+</aside>
+</main></body></html>

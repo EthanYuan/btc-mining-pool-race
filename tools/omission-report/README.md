@@ -6,6 +6,10 @@ How many eligible Bet cells should have made a confirmed roster but did not? An 
 
 The reader targets the [Race v4 design](https://github.com/EthanYuan/btc-mining-pool-race/pull/1) and its [independent Bet format](https://github.com/EthanYuan/btc-mining-pool-race/pull/3). The checked-in [HTML](example/index.html), [counts](example/report.json) and [evidence](example/evidence.json) are synthetic. Download the directory and open `index.html` to see the bilingual report offline.
 
+Use **EN** in the header to switch from Chinese to English. **Inspect omissions** groups missing bets across rounds. Select a round to inspect its bets, then expand a row to see the CKB block and full transaction outpoint. **Chain records** shows the pool, opening and first seal. The operator and snapshot controls identify the data source. **Download** provides both JSON files.
+
+Each block in a small report represents one expected place. The diagram shows counts, not bet order. Above ten places the report switches to a proportional bar. The page works without JavaScript or external assets in modern browsers with native popover support.
+
 ## Reproduce the example
 
 Use stable Rust with rustfmt and Clippy, plus Make. Each invocation needs a new output directory. Once dependencies are cached, the checks, example and replay run offline.
@@ -50,6 +54,6 @@ Cargo's offline flag disables package downloads. Live mode still contacts the se
 
 1. Follow each pool from its opening. Identify bets by outpoint, apply the period, height, timestamp, choice, stake and refund conditions, replay collection and displacement, and compare with the first sealed roster.
 2. Allocate the available places to eligible bets in ascending order of creation height. For each height add the positive difference between allocated and included counts. Later entries cannot hide earlier gaps. A tie at the boundary can identify the size of a gap without identifying a specific excluded player. The displayed stake range bounds the amount involved, not a loss.
-3. Divide total missing places by the sum of `min(eligible, cap)` over confirmed sealed periods. An empty denominator yields a dash and JSON `null`. Check pending and overdue unsealed counts alongside this percentage. A later payout, rollover or refund does not change the record.
+3. Divide total missing places by the sum of `min(eligible, cap)` over confirmed sealed periods. An empty denominator displays **No data** and yields JSON `null`. Check pending and overdue unsealed counts alongside this percentage. A later payout, rollover or refund does not change the record.
 
 Publish the three output files together. Keep RPC credentials and the local deployment file private. Evidence includes public transaction fields and may expose payout scripts. Review the pool list, genesis, anchor, sample size and operator hash. Replay checks arithmetic and history consistency against the supplied evidence. It cannot establish that an indexer returned every bet, that all pools were supplied, or that an omission was intentional. Rebuild through an independent node to check coverage. A new operator lock starts a separate record.

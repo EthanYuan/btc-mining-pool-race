@@ -1,36 +1,467 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
-<title>Race Observer · 漏单记录</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#192c29;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1090px;padding:32px 30px 54px;margin:auto}header,footer,summary{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-header{border-bottom:2px solid #173e36;padding:0 0 16px;letter-spacing:.12em;font-size:13px}header strong{background:#fde8b3;color:#784209;padding:6px 10px;font-size:12px;letter-spacing:.04em}
-h1{font-size:clamp(32px,5vw,58px);line-height:1.08;letter-spacing:-.05em;margin:39px 0 18px}h1 span{color:#487064;font-size:.66em;letter-spacing:0}
-.id{font-size:13px;color:#476058;overflow-wrap:anywhere}code{font-size:12px;overflow-wrap:anywhere}section{margin:24px 0;display:grid;grid-template-columns:1.15fr 1fr 1fr;background:#123d34;color:white}
-section div{padding:24px;border-right:1px solid #386357}section p,small{color:#c2dcd2;font-size:13px}em,h2{display:block;font-weight:650;line-height:1.2;margin:12px 0;font-size:34px}
-em{font-style:normal;color:#bded9e}h3{margin:32px 0 12px}p{margin:6px 0;color:#445952}details{border-top:1px solid #bdcdc4;padding:0 14px;background:white}
-summary{cursor:pointer;padding:15px 0}summary:before{content:"+";color:#458372;font-size:21px}details[open] summary:before{content:"−"}summary strong{margin-left:auto;color:#195c48}
-.list{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;margin:18px 0}td,th{vertical-align:top;border-top:1px solid #dae3de;padding:9px;min-width:86px}td:nth-child(2){width:50%;min-width:220px}
-footer{margin-top:26px;border-top:1px solid #b6cac1;padding-top:20px;justify-content:start}a{color:#17604c}a:focus,summary:focus-visible{outline:2px solid #b76610}
-@media(max-width:720px){main{padding:20px 14px}section{grid-template-columns:1fr}section div{padding:14px 18px;border-bottom:1px solid #386357}summary{gap:10px}summary strong{width:100%;padding-left:22px}h2,em{font-size:28px}body{font-size:14px}header{gap:8px}}
-</style></head><body><main><header><b>RACE &nbsp; / &nbsp; OBSERVER</b><strong>SYNTHETIC EXAMPLE · 模拟示例，非真实主办方</strong></header>
- <h1>Bet omissions <span>漏单记录</span></h1><div class="id">Operator · 主办方 lock hash<br><code>0xb27408f3eeebaefe98afc117c61d8ccd66cf333db0a39261ab9a1182c4ee694e</code></div>
- <section><div><small>Omission rate · 漏单率</small><em>12.50%</em><p>1 / 8 · 漏单份数 / 应入围份数</p></div>
- <div><small>Stake affected · 涉及注额</small><h2>600 CKB</h2><p>Not a loss estimate · 非损失金额</p></div>
- <div><small>Periods · 期数</small><h2>2 sealed</h2><p>未封盘 1 &nbsp; 进行中 0</p></div></section>
- <p>Only confirmed, sealed periods count. The denominator is the sum of eligible slots across those periods. An empty sample has no rate.</p>
- <p>只统计已确认封盘的期次。以各期合格注数与名额上限的较小值为分母，跨期合计后计算。没有样本时显示横线。迟到 1 份，同高正常落选 2 份，均单列。</p>
- <h3>Period evidence · 逐期凭据</h3><details><summary><b>#1</b><span>BTC 840001</span><span>Sealed · 已封盘</span><strong>20.00% &nbsp; 1 / 5</strong></summary>
-  <p>Eligible · 合格 5 &nbsp; Collected · 归集 4 &nbsp; Tied out · 同高落选 0 &nbsp; Late · 迟到 1 &nbsp; Missed stake · 漏单注额 600 CKB</p>
-  <div class="id">Pool <code>0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b</code><br>Open <code>0x0e2fd0b4b207d6b7f02484736ff19672746233ec3cb603908f96f8a1283a1c41</code><br>Seal <code>0x4b78055413a084fc77a716d56cab2e9521c053a0b16a61db2dbd8a0b08ad8da9</code></div>
-  <div class="list"><table><thead><tr><th>Height · 高度</th><th>Outpoint · 下注引用</th><th>CKB</th><th>Status · 状态</th></tr></thead><tbody><tr><td>107</td><td><code>0x3b4d4932b9fa51c7951a254634149fec64092a4ead16e413ceb79ccf2932ae5a:0</code></td><td>300</td><td>Late · 迟到</td></tr><tr><td>102</td><td><code>0x465c47984a6774d9c931dc7821db680d5e0d2243865def1bf4a9dbcc9d007c93:0</code></td><td>300</td><td>Included · 已入围</td></tr><tr><td>103</td><td><code>0x9881d10fdf85af34e73f9741c11a51b500e61706ca8afd795dd8cdb6b9805058:0</code></td><td>600</td><td>Missed · 漏单</td></tr><tr><td>104</td><td><code>0x69ffd1397248af174031c213b464538da0da778d7da70c24aeabe30d53cf6a38:0</code></td><td>300</td><td>Included · 已入围</td></tr><tr><td>105</td><td><code>0x420310d9b89163b1eeabd7469d75b1be53e19a7a3d4d3e4c74095d81702f376b:0</code></td><td>300</td><td>Included · 已入围</td></tr><tr><td>106</td><td><code>0xc850a041a7a35b3483f57fa5848799855f2d192bbf01d59ed3cf0d3f43c87ad9:0</code></td><td>300</td><td>Included · 已入围</td></tr></tbody></table></div></details><details><summary><b>#2</b><span>BTC 840002</span><span>Sealed · 已封盘</span><strong>0.00% &nbsp; 0 / 3</strong></summary>
-  <p>Eligible · 合格 5 &nbsp; Collected · 归集 3 &nbsp; Tied out · 同高落选 2 &nbsp; Late · 迟到 0 &nbsp; Missed stake · 漏单注额 0 CKB</p>
-  <div class="id">Pool <code>0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b</code><br>Open <code>0x942ca4329c0a8df5524a15d1714d48029ebb30e743b27f21df7d4bcf35530218</code><br>Seal <code>0x96b108b856121fa65ca96d7d9124cd5e92fa3956bdc7be9e4342222513d1a9a5</code></div>
-  <div class="list"><table><thead><tr><th>Height · 高度</th><th>Outpoint · 下注引用</th><th>CKB</th><th>Status · 状态</th></tr></thead><tbody><tr><td>201</td><td><code>0x79d0b85f9c65ea357c494101a1c20b720c7ee6b4c57dc92db39e80b0f913bb3d:0</code></td><td>300</td><td>Included · 已入围</td></tr><tr><td>201</td><td><code>0x9b8d0b7126ef2a283a58ddc2466a3a216fe1bd5044996c2d76dc43a6fbc2f15b:0</code></td><td>300</td><td>Included · 已入围</td></tr><tr><td>201</td><td><code>0xc34c24e4404a95e1e1bf3382967bb1da64d86c5214193c8b6be3ee77f9917d26:0</code></td><td>300</td><td>Included · 已入围</td></tr><tr><td>201</td><td><code>0x3e8a6c567c6ab41cd76af9e1bf236cc5bfb2ad2a2b06730bf1d561a4da6ab57a:0</code></td><td>300</td><td>Boundary tie · 同高落选</td></tr><tr><td>201</td><td><code>0xda88f64e306d6a3ad4de9652ab3c1642a93b040957d9855ed3df095b2e66ae1d:0</code></td><td>300</td><td>Boundary tie · 同高落选</td></tr></tbody></table></div></details><details><summary><b>#3</b><span>BTC 840003</span><span>Unsealed · 到期未封盘</span><strong>— &nbsp; — / 1</strong></summary>
-  <p>Eligible · 合格 1 &nbsp; Collected · 归集 0 &nbsp; Tied out · 同高落选 — &nbsp; Late · 迟到 0 &nbsp; Missed stake · 漏单注额 — CKB</p>
-  <div class="id">Pool <code>0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b</code><br>Open <code>0xfb96cae023f863f8be9d9c306a6a65d00bcf380027caa980008b7463e0af3ce5</code><br>Seal <code>—</code></div>
-  <div class="list"><table><thead><tr><th>Height · 高度</th><th>Outpoint · 下注引用</th><th>CKB</th><th>Status · 状态</th></tr></thead><tbody><tr><td>301</td><td><code>0xc6fd35224293377d90f393a934a93e57db55605f58200385f3fe0b0605b5a5e4:0</code></td><td>300</td><td>Unsealed · 未封盘</td></tr></tbody></table></div></details><h3>Method &amp; coverage · 口径与覆盖范围</h3>
- <p>Allocate places by creation height. At the last height that fits, report a shortfall without attributing it to a particular tied bet. Counts cannot prove intent or completeness of the data source.</p>
- <p>按生成高度依次分配名额。同高超额时只统计可确定的缺口，无法区分具体下注时列出金额区间。未封盘期单列。报告仅覆盖所列池和数据源，无法据此判断主观意图。</p>
- <div class="id">CKB #500 · 24 confirmations · 1 pools<br>Block <code>0xf64b97f0aebe600e20c2aaf42b62fb3bd85d0c516fadce0f3881aaaf9deedc09</code><br>Genesis <code>0x1763f2951c93ffe27dc9601925fcfba6d6c2a7634c15f309123bdc6eff4472a8</code></div>
- <footer><a href="report.json">Report JSON · 统计</a><a href="evidence.json">Replay data · 复算数据</a></footer></main></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Race Observer · 主办方漏单报告</title>
+<style>
+/* The page and its controls work from a local file without scripts or fonts. */
+:root {
+  color-scheme:dark;
+  --bg:#090d12; --card:#11171e; --raised:#18212a; --line:#26303a;
+  --text:#f4f7fa; --sub:#a1afbe; --muted:#8898a8; --mint:#58efc4;
+  --active:#102722; --orange:#ff9464; --warm:#301f1b;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,label,summary,a{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,a,label,summary{transition:color .15s,background-color .15s,border-color .15s}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit;text-decoration:none;font:inherit}
+button{background:none;border:0;padding:0;color:var(--sub);font-weight:550;min-height:36px}
+button:hover,a:hover,summary:hover,.language:hover{color:var(--text)}
+:focus-visible,label:has(input:focus-visible){outline:2px solid var(--mint);outline-offset:4px}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+code{font:13px/1.5 var(--mono);font-variant-ligatures:none}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1,h2,h3{line-height:1.35;font-weight:680}
+h1{font-size:clamp(23px,2.2vw,30px);letter-spacing:-.035em}
+h2{display:flex;align-items:center;gap:11px;font-size:20px;letter-spacing:-.025em}
+h3{font-size:15px}
+small{font-size:12px;font-weight:550;color:var(--sub);background:#202832;padding:2px 7px;border-radius:6px;letter-spacing:0}
+.icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.sprite,.sr,label input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body:not(:has(#english:checked)) [lang=en],body:has(#english:checked) [lang=zh-CN]{display:none!important}
+.wrap{width:min(calc(100% - 88px),1184px);margin-inline:auto}
+header{border-bottom:1px solid #1f2730;background:#0c1015}
+.bar,.brand,.tools,.heading,.heading>div,.language>span,.eyebrow,.action,figcaption,.row,.panel-head,.list-heading,.filter,.note,.counts,footer,footer>div,.dialog-head{display:flex;align-items:center}
+.bar{min-height:72px;gap:16px}
+.brand{gap:10px;white-space:nowrap;font-size:23px;letter-spacing:-1px}
+.brand b{font-weight:760}
+.brand b span{margin-left:4px;color:var(--mint)}
+.brand .icon{color:var(--mint);width:36px;height:36px}
+.tag{font-size:12px;line-height:22px;color:#f6b575;background:#302218;border:1px solid #573827;border-radius:6px;padding:0 9px;white-space:nowrap}
+.tools{margin-left:auto;gap:26px}
+.language>span{gap:7px;min-height:38px;font-weight:600;color:#d6e1e7}
+.export,.panel-head button{padding:0 15px;color:#e5edf2;border:1px solid #33404b;background:#19212a;border-radius:9px;min-height:38px}
+.export:hover,.panel-head button:hover{border-color:#56667a;background:#242f3b}
+.heading,.heading>div{gap:16px;flex-wrap:wrap}
+.heading{justify-content:space-between;padding:32px 0 21px}
+.operator,.meta{font-size:13px}
+.operator{background:#151c24;border:1px solid var(--line);min-height:30px;border-radius:7px;padding:0 10px;gap:7px}
+.operator code{font-size:12px;color:#bdc9d4}
+.operator .icon:last-child,.meta .icon:last-child,.panel-head button .icon:last-child{width:14px;height:14px}
+.meta b{font-weight:550;color:#d3dce3}
+.meta i,.eyebrow i{width:3px;height:3px;border-radius:50%;background:var(--muted);margin-inline:2px}
+
+/* A continuous surface for the metric, the shortfall and its visual scale. */
+.hero{position:relative;isolation:isolate;display:grid;grid-template-columns:40% 60%;align-items:center;min-height:300px;border-radius:19px;overflow:hidden;border:1px solid #25423f;background:radial-gradient(ellipse at 76% 53%,#0b3938 0%,#0e2528 31%,transparent 67%),linear-gradient(114deg,#101b22,#0a1319)}
+.hero::before{position:absolute;inset:0;z-index:-1;content:"";background-image:radial-gradient(#67eed137 .75px,transparent 1px);background-size:16px 16px;mask-image:linear-gradient(90deg,transparent 14%,black 70%,transparent)}
+.metric{padding:31px 0 31px 38px;position:relative;z-index:1}
+.eyebrow{color:#a3b8c2;gap:10px;font-size:14px}
+.eyebrow>span:first-child,.eyebrow>span:nth-child(2){font-size:17px;color:#e7eff4;font-weight:630}
+.rate,.no-data{display:block;font:700 clamp(72px,7vw,96px)/1.04 "Segoe UI",Arial,sans-serif;letter-spacing:-.065em;margin:7px 0 8px;color:var(--mint)}
+.metric:has(.action) .rate,.metric p b{color:var(--orange)}
+.rate.compact{font-size:clamp(50px,6vw,78px)}
+.rate span{font-size:.59em;letter-spacing:-.055em;margin-left:4px}
+.no-data{font-weight:650;line-height:1.4;letter-spacing:-.03em;font-size:44px;color:var(--sub);margin-block:22px}
+.metric p{font-size:18px;line-height:1.6;color:#edf4f9}
+.action{margin-top:24px;gap:19px;flex-wrap:wrap}
+.action button{background:var(--mint);color:#062419;min-height:42px;border-radius:9px;font-weight:700;gap:12px;padding:0 19px}
+.action button:hover{background:#99ffdc;box-shadow:0 3px 20px #35f0aa22}
+.action>span{color:#a9bac4;font-size:13px;overflow-wrap:anywhere}
+.action b{color:#edf4f8;margin-left:4px;font-size:15px}
+figure{position:relative;min-width:0;align-self:stretch;display:grid;align-items:center}
+.chain{width:100%;height:100%;max-height:313px;overflow:visible;mask-image:linear-gradient(90deg,transparent,black 7%,black 93%,transparent),linear-gradient(0deg,transparent,black 17%,black 86%,transparent);mask-composite:intersect}
+figcaption{position:absolute;bottom:24px;right:36px;gap:22px;color:#b6c9cf;font-size:13px}
+figcaption>span{display:flex;align-items:center;gap:6px}
+figcaption>span::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--mint)}
+figcaption>span+span::before{background:#fe8c5029;border:1px dashed var(--orange)}
+figcaption b{font-size:15px;color:var(--text)}
+.distribution{margin:44px 40px 57px 20px}
+.distribution>div{display:flex;justify-content:flex-end;height:50px;border-radius:8px;overflow:hidden;background:linear-gradient(#86ffdf,#20b19b);margin-top:10px}
+.distribution i{background:repeating-linear-gradient(120deg,#ffab74 0 4px,#f88a53 4px 8px)}
+.quiet{text-align:center;color:var(--sub)}
+.quiet .icon{display:block;width:85px;height:85px;color:#70ddc29c;margin:0 auto 16px;stroke-width:1.15}
+
+/* An independently scrollable round selector keeps the evidence in view. */
+.review{display:grid;grid-template-columns:minmax(265px,29%) minmax(0,1fr);gap:22px;align-items:start;margin:24px 0}
+.side,.panels{min-width:0}
+.side h2{min-height:46px;margin:0 0 10px 1px}
+nav{display:grid;gap:11px;max-height:560px;overflow:auto;scrollbar-width:thin;scrollbar-color:#3f515f transparent}
+.round{display:block;border:1px solid var(--line);border-radius:13px;padding:17px 19px;background:var(--card);color:var(--text)}
+.round:hover{background:var(--raised);border-color:#59706f}
+.round:focus-visible{outline-offset:-4px}
+.row{justify-content:space-between;gap:6px}
+.row strong{font-size:17px}
+.row b{font-size:20px;letter-spacing:-.035em;color:var(--tone)}
+.row+.row,.round code{margin-top:7px;font-size:13px;color:var(--sub)}
+.round code{display:block;overflow-wrap:anywhere}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--tone);font-weight:600}
+.row .status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.bad{--tone:var(--orange);--tint:#30211f}
+.good{--tone:var(--mint);--tint:#142a27}
+.idle{--tone:#a6b4c1;--tint:#1a232e}
+.uncertain{--tone:#ffce76;--tint:#342b1c}
+.review:not(:has(article:target)) a.default{border-color:var(--mint);background:var(--active)}
+.panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;scroll-margin-top:32px;overflow:hidden}
+.panels:not(:has(article:target)) .default,.panel:target{display:block}
+.panel-head,.list-heading,.counts{padding-inline:25px}
+.panel-head,.list-heading,.dialog-head{justify-content:space-between;gap:12px}
+.panel-head{padding-block:20px 16px;flex-wrap:wrap}
+.panel-head h2 small{padding:4px 8px}
+.panel-head button{border:0;background:none;padding:0;min-height:30px;font-size:13px;color:var(--sub);gap:6px}
+.panel-head button:hover{background:none;color:var(--mint)}
+.note{gap:10px;color:var(--tone);background:var(--tint);margin-inline:24px;border-radius:9px;padding:12px 14px;font-weight:550;line-height:1.6;overflow-wrap:anywhere}
+.note .icon{width:19px;height:19px}
+.list-heading{min-height:66px;padding-top:5px}
+.list-heading h3 small{margin-left:6px}
+.filter{font-size:13px;color:var(--sub);gap:8px;min-height:36px}
+.filter i{width:30px;height:17px;position:relative;border-radius:20px;background:#374453}
+.filter i::before{content:"";position:absolute;top:3px;left:3px;width:11px;height:11px;border-radius:100%;background:#e2e9ee;transition:transform .15s}
+.filter input:checked+i{background:var(--mint)}
+.filter input:checked+i::before{transform:translateX(13px);background:#0e3d30}
+.subset,.panel:has(.filter input:checked) .bet:not(.bad,.uncertain){display:none}
+.panel:has(.filter input:checked) .subset{display:inline}
+.cells{display:grid;align-items:center;grid-template-columns:1fr minmax(0,1.88fr) 1fr 1fr 16px;column-gap:15px;padding:0 25px}
+.cells>:nth-child(4){text-align:right}
+.columns{color:var(--muted);background:#0e141b;min-height:36px;font-size:12px;font-weight:550}
+.bet{border-top:1px solid #202932}
+.bet summary{min-height:52px;font-size:14px;color:#d0dae2}
+.bet .icon{width:16px;height:16px}
+.bet .status{font-size:13px;gap:5px}
+.bet code{overflow-wrap:anywhere}
+.bet b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.bet .height{color:var(--sub)}
+.bet .cells>.icon{color:#8190a1;transition:transform .16s}
+.bet[open] .cells>.icon{transform:rotate(180deg)}
+.bet:is(.bad,.uncertain){background:linear-gradient(90deg,var(--tint),transparent);box-shadow:inset 3px 0 var(--tone)}
+.bet:is(.bad,.uncertain) b{color:var(--tone)}
+.bet summary:hover,.bet[open]{background-color:#ffffff06}
+.bet summary:focus-visible{outline-offset:-3px}
+.ref{font-size:12px;color:var(--sub);padding:2px 25px 16px}
+.ref code,dd code{display:block;margin-top:6px;user-select:all;overflow-wrap:anywhere;color:var(--text);line-height:1.75}
+.counts,footer>div,footer{flex-wrap:wrap;gap:9px 20px}
+.counts{padding-block:16px;font-size:13px;color:var(--sub);border-top:1px solid var(--line)}
+.counts b,footer b{margin-left:5px;color:#d7e2ec}
+footer{justify-content:space-between;border-top:1px solid var(--line);padding:19px 0 36px;color:var(--muted);font-size:13px}
+footer button{font-size:13px}
+.empty{color:var(--sub);padding:45px 20px;text-align:center}
+[popover]{margin:auto;width:min(500px,calc(100% - 32px));max-height:85dvh;background:#141c24;color:var(--text);border:1px solid #35434f;border-radius:18px;padding:24px 28px 27px;box-shadow:0 24px 90px #0008}
+[popover]::backdrop{background:#03070bc9;backdrop-filter:blur(5px)}
+[popover] p,[popover] dt{color:#afbdc9;line-height:1.85;margin-top:8px}
+[popover] h3,[popover] dt{margin-top:19px}
+[popover] h3{color:var(--mint)}
+.dialog-head{margin-bottom:14px}
+#omissions{width:min(530px,calc(100% - 32px))}
+#omissions h2 .icon,#omissions h3+p{color:var(--orange)}
+#omissions h2 .icon{width:22px;height:22px}
+#omissions section+section{border-top:1px solid var(--line);margin-top:20px}
+#omissions h3{color:var(--text);font-size:17px}
+#omissions small{margin-left:6px}
+#omissions code{overflow-wrap:anywhere}
+.issue{background:#0e141b;border:1px solid var(--line);border-radius:9px;margin-top:10px}
+.issue summary{display:flex;align-items:center;gap:8px;padding:14px;color:var(--sub);font-size:13px}
+.issue summary b{margin-left:auto;color:var(--text);text-align:right;overflow-wrap:anywhere}
+.issue[open] .icon{transform:rotate(180deg)}
+.issue .ref{padding:0 14px 15px}
+.dialog-head button{border-radius:50%;background:var(--line);min-width:36px}
+#download a{display:flex;justify-content:space-between;padding:14px 13px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;font-weight:600;gap:8px;flex-wrap:wrap}
+#download a:hover{border-color:var(--mint)}
+#download a code{color:var(--sub);margin-left:auto}
+#download a .icon{color:var(--mint)}
+#download p{font-size:13px}
+
+@media(max-width:1080px){
+  .wrap{width:calc(100% - 56px)}
+  .metric{padding-left:27px}
+  .hero{grid-template-columns:44% 56%;min-height:280px}
+  .action{gap:12px}
+  .action button{padding-inline:13px}
+  .cells{grid-template-columns:minmax(86px,1fr) minmax(0,1.96fr) .9fr 1fr 16px;column-gap:9px;padding-inline:18px}
+  .review{grid-template-columns:240px minmax(0,1fr);gap:16px}
+  .panel-head,.list-heading,.counts{padding-inline:18px}
+  .note{margin-inline:18px}
+  .bet code{font-size:12px}
+  .row+.row{font-size:12px}
+}
+@media(max-width:890px){
+  .wrap{width:calc(100% - 40px)}
+  .brand{font-size:20px}
+  .bar,.tools{gap:15px}
+  .hero{grid-template-columns:48% 52%;min-height:260px}
+  .metric{padding:23px 0 23px 23px}
+  .metric p{font-size:16px}
+  .action{margin-top:18px}
+  .action b{font-size:14px}
+  .heading{gap:9px;padding-block:24px 18px}
+  .heading>div{gap:12px}
+  .review{grid-template-columns:100%;margin-top:17px}
+  .side h2{min-height:36px;font-size:18px}
+  nav{display:flex;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:4px}
+  .round{flex:1 0 224px;scroll-snap-align:start;padding:13px 15px}
+  .panel{scroll-margin-top:145px}
+  .columns,.bet code{font-size:13px}
+  figcaption{right:22px;bottom:27px;gap:15px}
+  footer>div{gap:8px 12px}
+}
+@media(max-width:700px){
+  .bar{min-height:60px;gap:9px}
+  .brand{font-size:18px;gap:5px;letter-spacing:-.8px}
+  .brand .icon{width:28px;height:28px}
+  .tools{gap:9px}
+  .tools button,.language>span{min-width:34px;min-height:38px}
+  .tools .export{padding:0;background:none;border:0}
+  .tools .wide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .language .icon{display:none}
+  .tools .icon{width:20px;height:20px}
+  .language>span{font-size:13px}
+  .tag{font-size:11px;line-height:20px;padding:0 6px}
+  .heading,.heading>div{gap:7px}
+  .heading>div{display:contents}
+  h1{width:100%}
+  .operator{gap:4px;min-height:27px;padding-inline:7px}
+  .operator code{font-size:11px}
+  .operator .icon{width:15px;height:15px}
+  .meta{font-size:12px;gap:5px;min-height:28px}
+  .meta>.icon:first-child{display:none}
+  .hero{grid-template-columns:100%;border-radius:15px}
+  .metric{padding:20px 21px 0}
+  .eyebrow{font-size:13px}
+  .eyebrow>span:first-child,.eyebrow>span:nth-child(2){font-size:15px}
+  .rate{font-size:68px;margin:5px 0}
+  .action{margin-top:13px;gap:12px}
+  .action button{min-height:38px;padding:0 13px;gap:6px;font-size:13px}
+  .chain{display:block;max-height:206px;margin:0 auto 14px}
+  figcaption{right:20px;bottom:10px;gap:15px;font-size:12px}
+  figcaption b{font-size:13px}
+  .quiet{display:none}
+  .no-data{font-size:34px;margin:10px 0}
+  .metric:not(:has(.rate)){padding-bottom:24px}
+  .distribution{margin:22px 21px 46px}
+  .heading{padding-block:17px 12px}
+  .review{gap:11px;margin:15px 0 20px}
+  .side h2{margin-bottom:7px}
+  nav{gap:9px}
+  .round{flex-basis:195px;padding:12px 13px;border-radius:11px}
+  .row strong{font-size:15px}
+  .row b{font-size:16px}
+  .row+.row{margin-top:5px}
+  .panel{border-radius:14px;scroll-margin-top:115px}
+  .panel-head,.list-heading,.counts{padding-inline:15px}
+  .panel-head{padding-block:13px 10px}
+  .panel-head h2{font-size:18px;gap:7px}
+  .note{margin:0 14px;padding:10px 11px;gap:7px;font-size:13px}
+  .list-heading{min-height:53px}
+  .cells{padding-inline:15px;grid-template-columns:minmax(80px,1fr) minmax(0,1.65fr) 1fr 14px;column-gap:8px}
+  .cells .height{display:none}
+  .bet summary{min-height:56px}
+  .columns{font-size:12px}
+  .bet code{font-size:12px}
+  .bet b{font-size:14px}
+  .counts{gap:5px 12px;font-size:12px}
+  .ref{padding-inline:15px}
+  footer{padding-top:16px;font-size:12px}
+  footer>div{gap:8px 13px}
+  footer>div>.icon{display:none}
+  [popover]{padding:17px 20px 21px}
+}
+@media(max-width:490px){
+  .wrap{width:calc(100% - 28px)}
+  .tools{gap:4px}
+  .brand b span{margin-left:2px}
+  .heading{justify-content:start;column-gap:12px}
+  .meta>span,.meta i{display:none}
+  .meta .icon:first-child{display:block;width:15px}
+  .operator code{font-size:10.5px}
+  .chain{margin:0 auto 18px}
+  .cells{grid-template-columns:.95fr 1.42fr .9fr 13px;gap:6px;padding-inline:13px}
+  .bet .status{gap:4px;font-size:12px}
+  .bet .status .icon{width:14px;height:14px}
+  .bet summary code{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .columns{font-size:11px}
+  .panel-head button{font-size:12px}
+  .filter{font-size:12px}
+}
+@media(max-width:380px){
+  .bar,.tools{gap:3px}
+  .brand{font-size:16px}
+  .brand .icon{width:24px}
+  .tag{font-size:10px;padding:0 4px;margin-left:3px}
+  .tools button,.language>span{min-width:29px}
+  .action{gap:8px}
+  .action>span,.action button,.action b{font-size:12px}
+  .metric{padding:17px 14px 0}
+  .cells{padding-inline:10px;gap:5px;grid-template-columns:.9fr 1.26fr .95fr 12px}
+  .bet summary code{font-size:11px}
+  .bet b{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.review:has(#round-1:target) a[href="#round-1"]{border-color:var(--mint);background:var(--active)}
+.review:has(#round-2:target) a[href="#round-2"]{border-color:var(--mint);background:var(--active)}
+.review:has(#round-3:target) a[href="#round-3"]{border-color:var(--mint);background:var(--active)}
+</style></head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="mark" viewBox="0 0 40 40">
+  <g stroke="none" fill="currentColor"><path d="M0 20 10 4h20l-4.7 7.2H14L8.5 20l5.5 8.8H5.5Z"/>
+  <path d="m40 20-10 16H10l4.7-7.2H26l5.5-8.8-5.5-8.8h8.5Z"/>
+  <path d="M12.8 20 16.4 14h7.2l3.6 6-3.6 6h-7.2z"/></g>
+</symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M9 9a3.1 3.1 0 1 1 4.5 2.7c-1 .5-1.5 1-1.5 2M12 17h.01"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4" ry="9.3"/><path d="M3 12h18"/></symbol>
+<symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="fingerprint" viewBox="0 0 24 24"><path d="M4 8a9 9 0 0 1 17 4m-19 4c1-1 1-3 1-4m2 7c2-2 2-4 2-7a5 5 0 0 1 10 0c0 3 1 5 2 6M8 21c2-3 3-6 3-9m3 0c0 3 0 6 2 9m-4-1v2"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M12 7v6m0 3h.01"/><circle cx="12" cy="12" r="9"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4m-6 1-3 3a4.2 4.2 0 1 0 6 6l3-3M10 7l3-3a4.2 4.2 0 0 1 6 6l-3 3"/></symbol>
+</defs></svg>
+<header><div class="wrap bar">
+      <div class="brand"><svg class="icon" aria-hidden="true"><use href="#mark"/></svg><b>Race<span>Observer</span></b></div><span class="tag"><span lang="zh-CN">模拟示例</span><span lang="en">Sample data</span></span>
+      <div class="tools">
+        <button popovertarget="rules"><svg class="icon" aria-hidden="true"><use href="#help"/></svg><span class="wide"><span lang="zh-CN">如何计算</span><span lang="en">Method</span></span></button>
+        <label class="language"><input type="checkbox" id="english"><span><svg class="icon" aria-hidden="true"><use href="#globe"/></svg><span lang="zh-CN">EN</span><span lang="en">中文</span> </span></label>
+        <button class="export" popovertarget="download"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg><span class="wide"><span lang="zh-CN">下载数据</span><span lang="en">Download</span></span></button>
+      </div></div></header>
+      <main class="wrap"><div class="heading"><div><h1><span lang="zh-CN">主办方漏单报告</span><span lang="en">Operator omissions</span></h1>
+      <button class="operator" popovertarget="snapshot"><svg class="icon" aria-hidden="true"><use href="#fingerprint"/></svg> <code>0xb27408f3…c4ee694e</code> <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button></div>
+      <button class="meta" popovertarget="snapshot"><svg class="icon" aria-hidden="true"><use href="#layers"/></svg> <span lang="zh-CN">快照</span><span lang="en">Snapshot</span> <b>CKB #500</b> <i></i> <span lang="zh-CN">24 次确认</span><span lang="en">24 confirmations</span> <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></button></div><aside id="snapshot" popover><div class="dialog-head"><h2><span lang="zh-CN">快照详情</span><span lang="en">Snapshot details</span></h2><button popovertarget="snapshot" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr"><span lang="zh-CN">关闭</span><span lang="en">Close</span></span></button></div>
+    <p>CKB #500 · <span lang="zh-CN">覆盖 1 个奖池</span><span lang="en">Pools covered · 1</span></p><dl><dt><span lang="zh-CN">主办方锁定脚本哈希</span><span lang="en">Operator lock hash</span></dt><dd><code>0xb27408f3eeebaefe98afc117c61d8ccd66cf333db0a39261ab9a1182c4ee694e</code></dd><dt><span lang="zh-CN">快照区块哈希</span><span lang="en">Snapshot block hash</span></dt><dd><code>0xf64b97f0aebe600e20c2aaf42b62fb3bd85d0c516fadce0f3881aaaf9deedc09</code></dd><dt><span lang="zh-CN">网络创世区块哈希</span><span lang="en">Network genesis hash</span></dt><dd><code>0x1763f2951c93ffe27dc9601925fcfba6d6c2a7634c15f309123bdc6eff4472a8</code></dd><dt><span lang="zh-CN">奖池脚本哈希</span><span lang="en">Pool type script hash</span></dt><dd><code>0x7e08b3e34252a57e983d1bd0921c14a3ba502a2ae7c6c12bdb2304769e360769</code></dd></dl></aside><section class="hero"><div class="metric"><div class="eyebrow"><span lang="zh-CN">漏单率</span><span lang="en">Omission rate</span><i></i><span lang="zh-CN">已封盘 2 期</span><span lang="en">Sealed rounds · 2</span></div><strong class="rate" title="12.50%">12.5<span>%</span></strong><p><span lang="zh-CN">8 笔应入池，<b>漏了 1 笔</b></span><span lang="en"><b>1 missed</b> out of 8 expected bets</span></p><div class="action"><button popovertarget="omissions"><span lang="zh-CN">查看漏单</span><span lang="en">Inspect omissions</span> <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></button>
+              <span><span lang="zh-CN">涉及注额</span><span lang="en">Stake affected</span> <b>600 CKB</b></span></div></div><figure><svg class="chain" viewBox="0 0 660 282" aria-hidden="true"><defs>
+  <linearGradient id="ice-top" x1="0" y1="0" x2="0.72" y2="1">
+    <stop stop-color="#d9fff6"/><stop offset=".2" stop-color="#8bffe3"/><stop offset=".7" stop-color="#34deb8"/><stop offset="1" stop-color="#9dffeb"/>
+  </linearGradient>
+  <linearGradient id="ice-l" x1="1" x2="0" y1="0" y2=".8">
+    <stop stop-color="#5cffdc"/><stop offset=".3" stop-color="#1ac8a4"/><stop offset="1" stop-color="#075e5c"/>
+  </linearGradient>
+  <linearGradient id="ice-r" x1="0" x2="1" y1=".1" y2="1">
+    <stop stop-color="#20cca6"/><stop offset=".5" stop-color="#097f77"/><stop offset="1" stop-color="#032c34"/>
+  </linearGradient>
+  <linearGradient id="scanner" x2="0" y2="1">
+    <stop stop-color="#ff743e" stop-opacity="0"/><stop offset=".78" stop-color="#ff7845" stop-opacity=".27"/><stop offset="1" stop-color="#ffbd82" stop-opacity=".55"/>
+  </linearGradient>
+  <radialGradient id="pool-light" color="#20f3bf">
+    <stop stop-color="currentColor" stop-opacity=".54"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="gap-light" href="#pool-light" color="#ff753d"><stop stop-color="#ff783d" stop-opacity=".57"/><stop offset="1" stop-color="#ff7035" stop-opacity="0"/></radialGradient>
+  <pattern id="floor" width="82" height="42" patternUnits="userSpaceOnUse">
+    <path d="M0 0 82 42M82 0 0 42" fill="none" stroke="#51c2b0" stroke-opacity=".18" stroke-width=".8"/>
+    <path d="M38 21h6m-3-3v6" stroke="#a5fff0" stroke-opacity=".34"/>
+  </pattern>
+  <pattern id="etch" width="4" height="4" patternUnits="userSpaceOnUse">
+    <path d="M0 0v4" stroke="#cafff6" stroke-opacity=".25" stroke-width="1"/>
+  </pattern>
+  <g id="solid" stroke-linejoin="round">
+    <ellipse cy="47" rx="62" ry="33" fill="url(#pool-light)" opacity=".58"/>
+    <path d="M-36 40 0 59 36 40v4L0 63l-36-19Z" fill="#42ffcf" opacity=".18"/>
+    <path d="m-36 0 36 18v37l-36-18Z" fill="url(#ice-l)" stroke="#4ce1c8" stroke-width=".9"/>
+    <path d="M0 18 36 0v37L0 55Z" fill="url(#ice-r)" stroke="#4ad8c1" stroke-width=".9"/>
+    <path d="M-36 0 0 18 36 0V37L0 55l-36-18Z" fill="url(#etch)"/>
+    <path d="M-36 27 0 45l36-18M-36 33 0 51l36-18" fill="none" stroke="#76f5d4" opacity=".4"/>
+    <path d="M-36 0 0-18 36 0 0 18Z" fill="url(#ice-top)" stroke="#b6fff1" stroke-width="1.25"/>
+    <path d="M-28 0 0-14 28 0 0 14Z" fill="#cbfff4" fill-opacity=".09" stroke="#ebfffb" stroke-opacity=".42"/>
+    <path d="M-36 0 0 18l36-18M0 18v36" fill="none" stroke="#dcfffa" stroke-width="1.35"/>
+    <path d="M-34 2 0 19 34 2" fill="none" stroke="#c5fff0" stroke-width="4" opacity=".19"/>
+  </g>
+  <g id="gap" stroke-linejoin="round">
+    <ellipse cy="41" rx="66" ry="35" fill="url(#gap-light)"/>
+    <path d="M-36 0v-88h72V0L0 18Z" fill="url(#scanner)"/>
+    <path d="M-36 0 0-18 36 0v37L0 55l-36-18Z" fill="#ea531d" fill-opacity=".12" stroke="#ff9561" stroke-width="2" stroke-dasharray="5 3"/>
+    <path d="m-36 0 36 18L36 0M0 18v37M-36 37 0 19l36 18" stroke="#ffae76" stroke-width="1.35" stroke-dasharray="4 3" fill="none"/>
+    <path d="M-37 45 0 63l37-18" stroke="#ff8851" stroke-width="1.3" fill="none"/>
+    <path d="M0-23V-37" stroke="#ffab7c" stroke-dasharray="2 2"/>
+    <circle r="14" cy="-53" fill="#ff8851" stroke="#ffbf92" stroke-width="1.4"/>
+    <path d="M0-59v7m0 5h.01" stroke="#3c1909" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</defs>
+<rect x="0" y="0" width="660" height="282" fill="url(#floor)" opacity=".76"/>
+<g fill="none" stroke-linejoin="round" stroke-width=".9" stroke="#45d3b1" opacity=".48">
+  <path d="m12 249 125-22 24-14 357-63 27 4 112-20M15 253l121-21 30-15 357-63 21 4 115-19"/>
+  <path d="M0 160l78-14 30-22 377-66 36-18 139-25M158 73l45 23 114-20M447 203l63-11 41 21 111-19"/>
+  <path d="M238 276l92-47 81-14 33-17M200 10l65 34 63-11 59-31" stroke-dasharray="4 7"/>
+</g>
+<g fill="#55f9cf"><circle cx="108" cy="124" r="2.3"/><circle cx="510" cy="192" r="2.4"/><circle cx="203" cy="96" r="1.9"/><circle cx="166" cy="217" r="2.3"/><circle cx="521" cy="40" r="2.1"/></g>
+<use href="#solid" transform="translate(47.50 181.72) scale(1.009)"/><use href="#solid" transform="translate(128.21 167.51) scale(1.009)"/><use href="#solid" transform="translate(208.93 153.31) scale(1.009)"/><use href="#solid" transform="translate(289.64 139.10) scale(1.009)"/><use href="#gap" transform="translate(370.36 124.90) scale(1.009)"/><use href="#solid" transform="translate(451.07 110.69) scale(1.009)"/><use href="#solid" transform="translate(531.79 96.49) scale(1.009)"/><use href="#solid" transform="translate(612.50 82.28) scale(1.009)"/></svg><figcaption><span><span lang="zh-CN">未漏单</span><span lang="en">Accounted for</span> <b>7</b></span><span><span lang="zh-CN">漏单</span><span lang="en">Missed</span> <b>1</b></span></figcaption></figure></section><aside id="omissions" popover>
+      <div class="dialog-head"><h2><svg class="icon" aria-hidden="true"><use href="#flag"/></svg><span lang="zh-CN">漏单清单</span><span lang="en">Missed bets</span></h2><button popovertarget="omissions" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr"><span lang="zh-CN">关闭</span><span lang="en">Close</span></span></button></div>
+      <p><span lang="zh-CN">按上链顺序应该入池，却没进封盘名单，就算漏单。即使后来退了款，记录也会保留。</span><span lang="en">These places were due to eligible bets in block order but were missed at sealing. Later refunds do not change the record.</span></p><section><h3><span lang="zh-CN">第 1 期</span><span lang="en">Round 1</span> <small>BTC #840001</small></h3><p><span lang="zh-CN">应入池 5 笔，漏了 1 笔，涉及 600 CKB。</span><span lang="en">Expected bets · 5. Missed · 1. Stake affected · 600 CKB.</span></p><details class="issue"><summary><span><span lang="zh-CN">确定漏单</span><span lang="en">Missed</span> · CKB #103</span><b>600 CKB</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+              <div class="ref"><span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span><code>0x9881d10fdf85af34e73f9741c11a51b500e61706ca8afd795dd8cdb6b9805058:0</code></div></details></section></aside><section class="review"><div class="side"><h2><span lang="zh-CN">逐期核对</span><span lang="en">Rounds</span> <small>3</small></h2><nav><a class="round bad default" href="#round-1">
+          <span class="row"><strong><span lang="zh-CN">第 1 期</span><span lang="en">Round 1</span></strong><b>20.00%</b></span>
+          <span class="row"><span>BTC #840001</span><span class="status"><span lang="zh-CN">漏了 1 笔</span><span lang="en">1 missed</span></span></span></a><a class="round good" href="#round-2">
+          <span class="row"><strong><span lang="zh-CN">第 2 期</span><span lang="en">Round 2</span></strong><b>0.00%</b></span>
+          <span class="row"><span>BTC #840002</span><span class="status"><span lang="zh-CN">未发现漏单</span><span lang="en">None missed</span></span></span></a><a class="round idle" href="#round-3">
+          <span class="row"><strong><span lang="zh-CN">第 3 期</span><span lang="en">Round 3</span></strong><b>—</b></span>
+          <span class="row"><span>BTC #840003</span><span class="status"><span lang="zh-CN">到期未封盘</span><span lang="en">Never sealed</span></span></span></a></nav></div><div class="panels"><article id="round-1" class="panel default"><div class="panel-head">
+      <h2><span lang="zh-CN">第 1 期</span><span lang="en">Round 1</span> <small><span lang="zh-CN">已封盘</span><span lang="en">Sealed</span></small></h2>
+      <button popovertarget="proof-1"><svg class="icon" aria-hidden="true"><use href="#link"/></svg><span lang="zh-CN">链上凭据</span><span lang="en">Chain records</span> <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></button></div>
+      <div class="note bad"><svg class="icon" aria-hidden="true"><use href="#flag"/></svg><span lang="zh-CN">应入池 5 笔，漏了 1 笔，涉及 600 CKB。</span><span lang="en">Expected bets · 5. Missed · 1. Stake affected · 600 CKB.</span></div><div class="list-heading"><h3><span lang="zh-CN">下注明细</span><span lang="en">Bet records</span> <small><span class="subset">1 / </span>6</small></h3><label class="filter"><input type="checkbox"><i></i><span lang="zh-CN">只看漏单</span><span lang="en">Missed only</span></label></div><div class="bets"><div class="columns cells"><span><span lang="zh-CN">结果</span><span lang="en">Result</span></span><span><span lang="zh-CN">下注凭据</span><span lang="en">Bet outpoint</span></span><span class="height"><span lang="zh-CN">CKB 区块</span><span lang="en">CKB block</span></span><span><span lang="zh-CN">注额 (CKB)</span><span lang="en">Stake (CKB)</span></span></div><details class="bet bad"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#flag"/></svg><span lang="zh-CN">漏单</span><span lang="en">Missed</span></span><code>0x9881d10f…805058:0</code><span class="height">#103</span><b>600</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #103 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x9881d10fdf85af34e73f9741c11a51b500e61706ca8afd795dd8cdb6b9805058:0</code></div></details><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0x465c4798…007c93:0</code><span class="height">#102</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #102 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x465c47984a6774d9c931dc7821db680d5e0d2243865def1bf4a9dbcc9d007c93:0</code></div></details><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0x69ffd139…cf6a38:0</code><span class="height">#104</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #104 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x69ffd1397248af174031c213b464538da0da778d7da70c24aeabe30d53cf6a38:0</code></div></details><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0x420310d9…2f376b:0</code><span class="height">#105</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #105 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x420310d9b89163b1eeabd7469d75b1be53e19a7a3d4d3e4c74095d81702f376b:0</code></div></details><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0xc850a041…c87ad9:0</code><span class="height">#106</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #106 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0xc850a041a7a35b3483f57fa5848799855f2d192bbf01d59ed3cf0d3f43c87ad9:0</code></div></details><details class="bet idle"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span lang="zh-CN">迟到</span><span lang="en">Late</span></span><code>0x3b4d4932…32ae5a:0</code><span class="height">#107</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #107 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x3b4d4932b9fa51c7951a254634149fec64092a4ead16e413ceb79ccf2932ae5a:0</code></div></details></div><div class="counts"><span><span lang="zh-CN">合格</span><span lang="en">Eligible</span> <b>5</b></span><span><span lang="zh-CN">已收取</span><span lang="en">Collected</span> <b>4</b></span><span><span lang="zh-CN">迟到</span><span lang="en">Late</span> <b>1</b></span></div><aside id="proof-1" popover><div class="dialog-head"><h2><span lang="zh-CN">第 1 期</span><span lang="en">Round 1</span> · <span lang="zh-CN">链上凭据</span><span lang="en">Chain records</span></h2><button popovertarget="proof-1" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr"><span lang="zh-CN">关闭</span><span lang="en">Close</span></span></button></div>
+      <p><span lang="zh-CN">目标区块</span><span lang="en">Target block</span> BTC #840001</p><dl><dt><span lang="zh-CN">奖池脚本哈希</span><span lang="en">Pool type script hash</span></dt><dd><code>0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b</code></dd><dt><span lang="zh-CN">开局交易</span><span lang="en">Opening transaction</span></dt><dd><code>0x0e2fd0b4b207d6b7f02484736ff19672746233ec3cb603908f96f8a1283a1c41</code></dd><dt><span lang="zh-CN">首次封盘交易</span><span lang="en">First seal transaction</span></dt><dd><code>0x4b78055413a084fc77a716d56cab2e9521c053a0b16a61db2dbd8a0b08ad8da9</code></dd></dl></aside></article><article id="round-2" class="panel"><div class="panel-head">
+      <h2><span lang="zh-CN">第 2 期</span><span lang="en">Round 2</span> <small><span lang="zh-CN">已封盘</span><span lang="en">Sealed</span></small></h2>
+      <button popovertarget="proof-2"><svg class="icon" aria-hidden="true"><use href="#link"/></svg><span lang="zh-CN">链上凭据</span><span lang="en">Chain records</span> <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></button></div>
+      <div class="note good"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">同一块里有 2 笔下注因名额已满而落选，不算漏单。</span><span lang="en">2 bets shared the cutoff block and fell outside the seat limit. They do not count as omissions.</span></div><div class="list-heading"><h3><span lang="zh-CN">下注明细</span><span lang="en">Bet records</span> <small><span class="subset">0 / </span>5</small></h3></div><div class="bets"><div class="columns cells"><span><span lang="zh-CN">结果</span><span lang="en">Result</span></span><span><span lang="zh-CN">下注凭据</span><span lang="en">Bet outpoint</span></span><span class="height"><span lang="zh-CN">CKB 区块</span><span lang="en">CKB block</span></span><span><span lang="zh-CN">注额 (CKB)</span><span lang="en">Stake (CKB)</span></span></div><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0x79d0b85f…13bb3d:0</code><span class="height">#201</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #201 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x79d0b85f9c65ea357c494101a1c20b720c7ee6b4c57dc92db39e80b0f913bb3d:0</code></div></details><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0x9b8d0b71…c2f15b:0</code><span class="height">#201</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #201 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x9b8d0b7126ef2a283a58ddc2466a3a216fe1bd5044996c2d76dc43a6fbc2f15b:0</code></div></details><details class="bet good"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#check"/></svg><span lang="zh-CN">已入池</span><span lang="en">Included</span></span><code>0xc34c24e4…917d26:0</code><span class="height">#201</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #201 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0xc34c24e4404a95e1e1bf3382967bb1da64d86c5214193c8b6be3ee77f9917d26:0</code></div></details><details class="bet idle"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span lang="zh-CN">同块落选</span><span lang="en">Tied out</span></span><code>0x3e8a6c56…6ab57a:0</code><span class="height">#201</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #201 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0x3e8a6c567c6ab41cd76af9e1bf236cc5bfb2ad2a2b06730bf1d561a4da6ab57a:0</code></div></details><details class="bet idle"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span lang="zh-CN">同块落选</span><span lang="en">Tied out</span></span><code>0xda88f64e…66ae1d:0</code><span class="height">#201</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #201 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0xda88f64e306d6a3ad4de9652ab3c1642a93b040957d9855ed3df095b2e66ae1d:0</code></div></details></div><div class="counts"><span><span lang="zh-CN">合格</span><span lang="en">Eligible</span> <b>5</b></span><span><span lang="zh-CN">已收取</span><span lang="en">Collected</span> <b>3</b></span><span><span lang="zh-CN">同块落选</span><span lang="en">Tied out</span> <b>2</b></span></div><aside id="proof-2" popover><div class="dialog-head"><h2><span lang="zh-CN">第 2 期</span><span lang="en">Round 2</span> · <span lang="zh-CN">链上凭据</span><span lang="en">Chain records</span></h2><button popovertarget="proof-2" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr"><span lang="zh-CN">关闭</span><span lang="en">Close</span></span></button></div>
+      <p><span lang="zh-CN">目标区块</span><span lang="en">Target block</span> BTC #840002</p><dl><dt><span lang="zh-CN">奖池脚本哈希</span><span lang="en">Pool type script hash</span></dt><dd><code>0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b</code></dd><dt><span lang="zh-CN">开局交易</span><span lang="en">Opening transaction</span></dt><dd><code>0x942ca4329c0a8df5524a15d1714d48029ebb30e743b27f21df7d4bcf35530218</code></dd><dt><span lang="zh-CN">首次封盘交易</span><span lang="en">First seal transaction</span></dt><dd><code>0x96b108b856121fa65ca96d7d9124cd5e92fa3956bdc7be9e4342222513d1a9a5</code></dd></dl></aside></article><article id="round-3" class="panel"><div class="panel-head">
+      <h2><span lang="zh-CN">第 3 期</span><span lang="en">Round 3</span> <small><span lang="zh-CN">到期未封盘</span><span lang="en">Never sealed</span></small></h2>
+      <button popovertarget="proof-3"><svg class="icon" aria-hidden="true"><use href="#link"/></svg><span lang="zh-CN">链上凭据</span><span lang="en">Chain records</span> <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></button></div>
+      <div class="note idle"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span lang="zh-CN">已过期限，主办方没有封盘。这一期不计入漏单率。</span><span lang="en">The operator did not seal by the deadline. This round is excluded.</span></div><div class="list-heading"><h3><span lang="zh-CN">下注明细</span><span lang="en">Bet records</span> <small><span class="subset">0 / </span>1</small></h3></div><div class="bets"><div class="columns cells"><span><span lang="zh-CN">结果</span><span lang="en">Result</span></span><span><span lang="zh-CN">下注凭据</span><span lang="en">Bet outpoint</span></span><span class="height"><span lang="zh-CN">CKB 区块</span><span lang="en">CKB block</span></span><span><span lang="zh-CN">注额 (CKB)</span><span lang="en">Stake (CKB)</span></span></div><details class="bet idle"><summary class="cells">
+        <span class="status"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span lang="zh-CN">未封盘</span><span lang="en">Unsealed</span></span><code>0xc6fd3522…b5a5e4:0</code><span class="height">#301</span><b>300</b><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="ref">CKB #301 · <span lang="zh-CN">完整交易哈希与输出序号</span><span lang="en">Transaction hash and output index</span> <code>0xc6fd35224293377d90f393a934a93e57db55605f58200385f3fe0b0605b5a5e4:0</code></div></details></div><div class="counts"><span><span lang="zh-CN">合格</span><span lang="en">Eligible</span> <b>1</b></span><span><span lang="zh-CN">已收取</span><span lang="en">Collected</span> <b>0</b></span></div><aside id="proof-3" popover><div class="dialog-head"><h2><span lang="zh-CN">第 3 期</span><span lang="en">Round 3</span> · <span lang="zh-CN">链上凭据</span><span lang="en">Chain records</span></h2><button popovertarget="proof-3" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr"><span lang="zh-CN">关闭</span><span lang="en">Close</span></span></button></div>
+      <p><span lang="zh-CN">目标区块</span><span lang="en">Target block</span> BTC #840003</p><dl><dt><span lang="zh-CN">奖池脚本哈希</span><span lang="en">Pool type script hash</span></dt><dd><code>0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b</code></dd><dt><span lang="zh-CN">开局交易</span><span lang="en">Opening transaction</span></dt><dd><code>0xfb96cae023f863f8be9d9c306a6a65d00bcf380027caa980008b7463e0af3ce5</code></dd></dl></aside></article></div></section><footer><div><svg class="icon" aria-hidden="true"><use href="#layers"/></svg> <span><span lang="zh-CN">进行中</span><span lang="en">Open</span> <b>0</b></span><span><span lang="zh-CN">到期未封盘</span><span lang="en">Never sealed</span> <b>1</b></span><span><span lang="zh-CN">迟到（已封盘）</span><span lang="en">Late in sealed rounds</span> <b>1</b></span><span><span lang="zh-CN">同块落选</span><span lang="en">Tied out</span> <b>2</b></span></div>
+        <button popovertarget="rules"><span lang="zh-CN">统计范围与说明</span><span lang="en">Method and coverage</span> <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></button></footer><aside id="rules" popover>
+  <div class="dialog-head"><h2><span lang="zh-CN">漏单率怎么算？</span><span lang="en">How is the rate calculated?</span></h2>
+  <button popovertarget="rules" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr">关闭 / Close</span></button></div>
+  <div lang="zh-CN">
+    <h3>漏单笔数 ÷ 应入池笔数</h3>
+    <p>只看已确认封盘的期次。每期先数合格的下注，最多算到名额上限。把各期的漏单笔数相加，再除以各期应入池的总笔数。</p>
+    <h3>哪些算漏单？</h3>
+    <p>按下注所在的 CKB 区块从早到晚分配名额。该进名单却没进，就算漏单。收了后面的下注也不能抵消前面的漏单。之后退款、分奖或奖金累积都不改变记录。</p>
+    <p>假如同一块里有 5 笔合格下注，只剩 3 个名额，收满 3 笔就不算漏单。如果只收了 2 笔，就漏了 1 笔。无法确定具体是哪一笔时，只给出可能的注额范围。</p>
+    <h3>报告能说明什么？</h3>
+    <p>涉及注额不等于实际损失。报告只核对快照里列出的奖池和交易，无法判断漏单原因或数据源是否完整。即使漏单率为零，也不能证明同一块里的选择公平。</p>
+  </div>
+  <div lang="en">
+    <h3>Missed bets ÷ expected bets</h3>
+    <p>Count only confirmed, sealed rounds. For each round, count eligible bets up to the seat limit. Divide total omissions by the sum of those counts.</p>
+    <h3>What counts as missed?</h3>
+    <p>Allocate places in CKB block order and check the first sealed roster. Accepting a later bet cannot make up for an earlier omission. Refunds, payouts and rollovers never change this record.</p>
+    <p>If five bets share a block with three places left, accepting three fills the quota. Accepting two leaves one omission. When the individual bet cannot be identified, the report shows the possible stake range.</p>
+    <h3>Limits of the report</h3>
+    <p>Affected stakes can be refunded. This snapshot covers only the listed pools and records. It cannot establish intent, completeness or fair selection among tied bets, even at zero omissions.</p>
+  </div>
+</aside>
+<aside id="download" popover>
+  <div class="dialog-head"><h2><span lang="zh-CN">下载数据</span><span lang="en">Download data</span></h2>
+  <button popovertarget="download" popovertargetaction="hide"><svg class="icon" aria-hidden="true"><use href="#x"/></svg><span class="sr">关闭 / Close</span></button></div>
+  <a href="report.json" download><span lang="zh-CN">统计报告</span><span lang="en">Report</span><code>report.json</code><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg></a>
+  <a href="evidence.json" download><span lang="zh-CN">复算证据</span><span lang="en">Replay evidence</span><code>evidence.json</code><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg></a>
+  <p lang="zh-CN">用原始交易重新计算，可核对这份报告的数字。证据文件可能包含收款脚本。</p>
+  <p lang="en">Replay the transactions to verify the figures. Evidence may include payment scripts.</p>
+</aside>
+</main></body></html>
