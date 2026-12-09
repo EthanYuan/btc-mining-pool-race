@@ -2,7 +2,7 @@
 //! Payouts and Ready use absolute output positions so none can be reused.
 use crate::{bet, config, optional, wire::*, Error, Result};
 use alloc::vec::Vec;
-use btc_ckb_cell_rules::{check_plain_output, require_input_lock};
+use btc_ckb_cell_rules::{check_plain_output, require_input_lock, timestamp_seconds, Timestamp};
 use btc_ckb_commit::{digest, has_matching_output, CellReference, Purpose};
 use btc_ckb_spv::Client;
 use ckb_std::{
@@ -17,6 +17,7 @@ use race_judge::{
 };
 const OPEN: u8 = 0;
 const SEALED: u8 = 1;
+const PENDING: u8 = 2;
 const READY: u8 = 3;
 
 fn reference() -> Result<SealRef> {
@@ -58,22 +59,49 @@ pub fn validate(a: &RoundData, b: &RoundData, pos: usize, more: bool) -> Result<
         .ok_or(Error::Capacity)?;
     let since = load_input_since(0, IN)?;
     match phase {
-        (OPEN, SEALED) => {
-            let deadline = cfg.seal_deadline();
+        (OPEN, SEALED) | (SEALED, PENDING) => {
+            let deadline = if phase.0 == OPEN {
+                cfg.seal_deadline()
+            } else {
+                cfg.result_deadline()
+            };
             if config::absolute(since)? < config::absolute(deadline.unpack())? {
                 return Err(Error::Since);
             }
-            let expected = a.clone().as_builder().phase(b.phase()).build();
+            let expected = a
+                .clone()
+                .as_builder()
+                .phase(b.phase())
+                .seal_ref(
+                    SealRefOpt::new_builder()
+                        .set(if phase.0 == SEALED {
+                            Some(reference()?)
+                        } else {
+                            None
+                        })
+                        .build(),
+                )
+                .build();
             same(expected.as_slice(), b.as_slice())?;
             floor(available, pos)
         }
-        (SEALED, READY) => {
+        (SEALED | PENDING, READY) => {
             let data = load_witness_args(0, IN)?
                 .input_type()
                 .to_opt()
                 .ok_or(Error::Proof)?
                 .raw_data();
             let winner = match data.as_ref() {
+                [2, 0, 0, 0] if phase.0 == PENDING => {
+                    let elapsed =
+                        timestamp_seconds(since, Timestamp::Relative).ok_or(Error::Since)?;
+                    let wait = timestamp_seconds(cfg.refund_wait().unpack(), Timestamp::Relative)
+                        .ok_or(Error::Since)?;
+                    if elapsed < wait {
+                        return Err(Error::Since);
+                    }
+                    None
+                }
                 [1, 0, 0, 0, raw @ ..] => outcome(a, raw)?,
                 _ => return Err(Error::Proof),
             };

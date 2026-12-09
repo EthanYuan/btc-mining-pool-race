@@ -58,3 +58,4 @@
 | 按区块高度入池并偿还被挤出的注单 | `make check` |
 | 按期封盘并冻结名单 | `make check` |
 | 根据已承诺的 Bitcoin 区块结算 | `make check` |
+| 超时申请退款、等待与补交证明 | `make check` |

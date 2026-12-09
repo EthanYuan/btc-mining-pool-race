@@ -434,31 +434,42 @@ fn collect_by_header_and_refund_displaced_stakes() {
     }
 }
 #[test]
-fn seal_only_after_the_deadline() {
-    assert!(run("seal", "ok").is_ok());
-    for f in ["early", "period", "history", "loss", "roster"] {
-        assert!(run("seal", f).is_err(), "{f}");
+fn seal_request_and_refund_only_after_their_own_deadlines() {
+    for a in ["seal", "request", "refund"] {
+        assert!(run(a, "ok").is_ok(), "{a}");
+        for f in ["early", "period", "history", "loss"] {
+            assert!(run(a, f).is_err(), "{a}: {f}");
+        }
+    }
+    for (a, f) in [
+        ("seal", "roster"),
+        ("request", "reference"),
+        ("refund", "recipient"),
+        ("refund", "payment"),
+    ] {
+        assert!(run(a, f).is_err(), "{a}: {f}");
     }
 }
 #[test]
-fn proof_bound_results() {
-    let a = "settle";
-    for f in ["ok", "carry", "miss"] {
-        let r = run(a, f);
-        assert!(r.is_ok(), "{a}: {f} {r:?}");
-    }
-    for f in [
-        "proof",
-        "instance",
-        "binding",
-        "late-seal",
-        "height",
-        "depth",
-        "payment",
-        "recipient",
-        "history",
-        "loss",
-    ] {
-        assert!(run(a, f).is_err(), "{a}: {f}");
+fn proof_bound_results_and_pending_rescue() {
+    for a in ["settle", "rescue"] {
+        for f in ["ok", "carry", "miss"] {
+            let r = run(a, f);
+            assert!(r.is_ok(), "{a}: {f} {r:?}");
+        }
+        for f in [
+            "proof",
+            "instance",
+            "binding",
+            "late-seal",
+            "height",
+            "depth",
+            "payment",
+            "recipient",
+            "history",
+            "loss",
+        ] {
+            assert!(run(a, f).is_err(), "{a}: {f}");
+        }
     }
 }
