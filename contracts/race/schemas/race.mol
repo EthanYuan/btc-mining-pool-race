@@ -41,6 +41,3 @@ table BetData {
     terms: BetTerms,
     payout_lock: Script,
 }
-
-table PoolRule { name: Bytes, tags: BytesVec, scripts: BytesVec, }
-vector PoolMap <PoolRule>;

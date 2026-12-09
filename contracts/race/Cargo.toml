@@ -16,6 +16,7 @@ bench = false
 required-features = ["ckb-vm"]
 
 [dependencies]
+race-judge = { path = "../../crates/race-judge" }
 btc-ckb-cell-rules.workspace = true
 ckb-std = { version = "=1.1.0", default-features = false, features = ["allocator", "ckb-types", "dummy-atomic", "build-with-clang"] }
 ckb-hash = { version = "=1.1.1", default-features = false, features = ["ckb-contract"] }

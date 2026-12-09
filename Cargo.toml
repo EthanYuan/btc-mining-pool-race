@@ -1,5 +1,5 @@
 [workspace]
-members = ["contracts/race"]
+members = ["contracts/race", "crates/race-judge"]
 exclude = ["build"]
 resolver = "2"
 
