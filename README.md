@@ -81,3 +81,4 @@ Run `make setup` once and `make check` offline.
 | Render pool standings, round evidence and observer notices | `make check` |
 | Show stake checks, personal bets and player rankings | `make check` |
 | Switch between live rounds and replay controls | `make check` |
+| Browse network rounds, paged rosters and payouts by lock | `make check` |
