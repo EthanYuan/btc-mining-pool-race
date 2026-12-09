@@ -59,3 +59,4 @@
 | 按期封盘并冻结名单 | `make check` |
 | 根据已承诺的 Bitcoin 区块结算 | `make check` |
 | 超时申请退款、等待与补交证明 | `make check` |
+| 实测满员名单的交易体积与执行成本 | `make check` |

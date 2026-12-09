@@ -473,3 +473,10 @@ fn proof_bound_results_and_pending_rescue() {
         }
     }
 }
+
+#[test]
+fn maximum_roster_with_long_payout_locks() {
+    for a in ["seal", "request", "refund", "settle"] {
+        run(a, "full").unwrap();
+    }
+}
