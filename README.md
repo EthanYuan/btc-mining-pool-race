@@ -76,3 +76,4 @@ Run `make setup` once and `make check` offline.
 | Run the operator from verified network and pool settings | `make check` |
 | Read the selected network through a pinned player feed | `make check` |
 | Play recorded rounds from an isolated sample source | `make check` |
+| Explain pool rules and evidence in English and Chinese | `make check` |
