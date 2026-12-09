@@ -97,6 +97,11 @@ fn carry(round: &RoundData) -> u64 {
 pub fn transition(script: &Script, type_hash: &[u8; 32], index: usize) -> Result<()> {
     let old = read(0, Source::GroupInput)?;
     let next = read(index, Source::Output)?;
+    let more = crate::optional(load_cell_capacity(1, Source::GroupInput))?.is_some();
+    if more || !old.bets().is_empty() || matches!(u8::from(old.phase()), 1 | 2) {
+        check_output_proxy(script, type_hash, 0)?;
+        return crate::period::validate(&old, &next, index, more);
+    }
     if u8::from(next.phase()) == READY {
         check_output_proxy(script, type_hash, 0)?;
         return retain_prize(&old, &next, index);
