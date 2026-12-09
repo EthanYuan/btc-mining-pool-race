@@ -83,3 +83,4 @@ Run `make setup` once and `make check` offline.
 | Switch between live rounds and replay controls | `make check` |
 | Browse network rounds, paged rosters and payouts by lock | `make check` |
 | Connect the player to its chosen source and test isolation | `make check` |
+| Enable testnet bets and refunds only for a verified live deployment | `make check` |

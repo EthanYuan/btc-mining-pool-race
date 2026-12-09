@@ -1,3 +1,5 @@
+import { RaceWallet } from './RaceWallet.tsx'
+import { canWrite } from '../wallet.ts'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useCopy } from '../copy/index.ts'
 import {
@@ -235,10 +237,16 @@ function Round({ r, data, source, stale }: Selected & { stale: boolean }) {
             <summary>
               {f.list} <Icon name="down" size={16} />
             </summary>
-            {tickets && <BetList key={r.roundRef} source={source} data={data} scope={r} />}
+            {tickets && <BetList stale={stale} key={r.roundRef} source={source} data={data} scope={r} />}
           </details>
         </div>
         <aside className="live-stack">
+          {canWrite(source.profile, stale || data.status !== 'ready' || data.bitcoin.status !== 'ready') &&
+            r.phase === 'open' &&
+            r.openingConfirmed &&
+            r.terms.currentSpv &&
+            r.count < r.terms.maxBets &&
+            data.now + 60 < r.terms.betDeadline && <RaceWallet key={r.roundRef} round={r} />}
           <section className="panel feed-panel">
             <h2>{t.funds}</h2>
             <strong>{f.outcome[r.outcome]}</strong>
@@ -344,7 +352,7 @@ function Target({ r, data, source, stale }: Selected & { stale: boolean }) {
   )
 }
 
-export function Lookup({ data, source }: Props) {
+export function Lookup({ data, source, stale = false }: Props & { stale?: boolean }) {
   const t = useCopy(),
     f = t.feed
   const [input, setInput] = useState(''),
@@ -354,6 +362,15 @@ export function Lookup({ data, source }: Props) {
     <section className="panel feed-panel">
       <h2>{f.lookup}</h2>
       <p>{f.lookupHint}</p>
+      {canWrite(source.profile, stale || data.status !== 'ready') && (
+        <RaceWallet
+          lookup={(hash) => {
+            setInput(hash)
+            search(hash)
+            showError(false)
+          }}
+        />
+      )}
       <form
         className="feed-lookup"
         onSubmit={(e) => {
@@ -395,12 +412,12 @@ export function Lookup({ data, source }: Props) {
         )}
       </form>
       {invalid && <p role="alert">{f.invalid}</p>}
-      {lockHash && <BetList key={lockHash} {...{ source, data }} scope={{ lockHash }} />}
+      {lockHash && <BetList stale={stale} key={lockHash} {...{ source, data }} scope={{ lockHash }} />}
     </section>
   )
 }
 
-function BetList({ data, source, scope }: Props & { scope: BetScope }) {
+function BetList({ data, source, scope, stale }: Props & { scope: BetScope; stale: boolean }) {
   const t = useCopy(),
     f = t.feed
   const [cursor, go] = useState<string | null>(null)
@@ -434,6 +451,10 @@ function BetList({ data, source, scope }: Props & { scope: BetScope }) {
             {eventName({ pool: short(b.pool, 5), period: b.period }, t.zh)} · {f.option} {b.choice + 1}
           </p>
           <code>{b.outpoint}</code>
+          {b.state === 'returnable' &&
+            canWrite(source.profile, stale || page?.status !== 'ready' || data.status !== 'ready') && (
+              <RaceWallet point={b.outpoint} />
+            )}
           {b.paid !== null && (
             <>
               <p>

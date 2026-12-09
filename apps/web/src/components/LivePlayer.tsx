@@ -105,7 +105,7 @@ export function LivePlayer({ source }: { source: TestnetSource }) {
           </div>
         )}
         {data?.lobby && lookup ? (
-          <Lookup key={data.genesis} source={source} data={data} />
+          <Lookup stale={stale} key={data.genesis} source={source} data={data} />
         ) : data && hasRounds ? (
           <Races key={data.genesis} source={source} data={data} stale={stale} />
         ) : (
