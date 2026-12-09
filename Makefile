@@ -11,6 +11,7 @@ setup:
 	npm run build --prefix build/ccc/packages/bitcoin
 	npm ci --ignore-scripts --prefix race-sdk
 	npm run build --prefix race-sdk
+	npm ci --prefix apps/web
 
 check:
 	cargo fmt --all -- --check
@@ -20,3 +21,5 @@ check:
 	$(MAKE) -C tools/omission-report check
 	npm test --prefix race-sdk
 	node race-sdk/vm-check.mjs build/vm-cases
+	npm run typecheck --prefix apps/web
+	npm test --prefix apps/web
