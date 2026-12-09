@@ -1,4 +1,19 @@
 import { ccc, mol } from "@ckb-ccc/core";
+import {
+  buildPsbt,
+  checkCommitment,
+  parseBitcoin,
+  fetchProofGroup,
+  type Funding,
+  type Output,
+  type ProofService,
+} from "@ckb-ccc/bitcoin";
+export {
+  readCoinbase,
+  scanCommitments,
+  proofRpc,
+  assertSignedPsbt,
+} from "@ckb-ccc/bitcoin";
 export const ABS = 1n << 62n,
   REL = 3n << 62n,
   MASK = (1n << 56n) - 1n;
@@ -476,6 +491,100 @@ export function close(
     addRound(tx, checkedType(d, current), { ...a, phase: 3 }, value);
   }
   return tx;
+}
+export function sealPsbt(
+  d: Deployment,
+  s: Born,
+  confirmations: number,
+  tip: number,
+  inputs: Funding[],
+  outputs: Output[],
+  fee: bigint,
+) {
+  const a = readRound(d, s.cell);
+  check(
+    a.phase === 1 &&
+      confirmations >= 24 &&
+      tip < a.config.targetHeight - a.config.leadBlocks,
+    "seal outside broadcast window",
+  );
+  return buildPsbt(
+    { outPoint: s.cell.outPoint, blockHash: s.blockHash },
+    undefined,
+    inputs,
+    outputs,
+    fee,
+  );
+}
+export function judge(map: MapRules, raw: ccc.Hex) {
+  const t = parseBitcoin(raw);
+  check(
+    t.inputs.length === 1 &&
+      t.inputs[0]!.vout === 0xffffffff &&
+      t.inputs[0]!.txid === "0".repeat(64),
+    "not coinbase",
+  );
+  const total = t.outputs.reduce((v, o) => v + o.amount, 0n);
+  if (!total) return undefined;
+  const i = map.findIndex(
+    (rule) =>
+      t.outputs.reduce(
+        (v, o) => v + (rule.scripts.includes(o.script) ? o.amount : 0n),
+        0n,
+      ) *
+        10n >=
+      total * 9n,
+  );
+  return i < 0 ? undefined : i;
+}
+export type Located = { raw: ccc.Hex; height: number; index: number };
+export async function settle(
+  d: Deployment,
+  s: Born,
+  map: MapRules,
+  seal: Located,
+  coin: Located,
+  client: Pick<ccc.Client, "getCellLiveNoCache">,
+  service: ProofService,
+) {
+  const a = readRound(d, s.cell),
+    c = a.config;
+  validMap(c, map);
+  check(
+    (a.phase === 1 || a.phase === 2) &&
+      coin.height === c.targetHeight &&
+      coin.index === 0 &&
+      seal.height + c.leadBlocks <= coin.height,
+    "wrong seal or target height",
+  );
+  const reference = a.sealRef ?? {
+    outPoint: s.cell.outPoint,
+    blockHash: s.blockHash,
+  };
+  const commitment = parseBitcoin(seal.raw),
+    target = parseBitcoin(coin.raw);
+  checkCommitment(commitment, reference);
+  const winner = judge(map, target.stripped);
+  const group = await fetchProofGroup(client, service, c.spvTypeHash, [
+    { txid: commitment.txid, height: seal.height, index: seal.index, depth: 0 },
+    { txid: target.txid, height: coin.height, index: 0, depth: c.resultDepth },
+  ]);
+  const tx = transaction(d, [s.cell]);
+  tx.addCellDeps(group.dep);
+  if (a.phase === 1) tx.headerDeps.push(s.blockHash);
+  const bytes = settlementCodec.encode({
+    poolMap: map,
+    sealTx: commitment.stripped,
+    sealProof: group.proofs[0]!,
+    target: { coinbase: target.stripped, proof: group.proofs[1]! },
+  });
+  return finish(
+    tx,
+    s,
+    a,
+    ccc.hexFrom(ccc.bytesConcat([1, 0, 0, 0], bytes)),
+    winner,
+  );
 }
 
 export function admit(d: Deployment, current: Born, candidates: Born[]) {

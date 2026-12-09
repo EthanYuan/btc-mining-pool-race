@@ -19,3 +19,4 @@ check:
 	RACE_VM_CASES="$(CURDIR)/build/vm-cases" RACE_CONTRACT_ELF="$(CURDIR)/target/riscv64imac-unknown-none-elf/release/mining-pool-race" cargo test --locked --offline --workspace
 	$(MAKE) -C tools/omission-report check
 	npm test --prefix race-sdk
+	node race-sdk/vm-check.mjs build/vm-cases

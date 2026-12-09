@@ -70,3 +70,4 @@
 | 使用 CCC 构造开池、下注与退注交易 | `make check` |
 | 筛选合格注单并按序构造入池交易 | `make check` |
 | 构造封盘、退款和续期交易 | `make check` |
+| 构造 Bitcoin 封盘承诺并逐字节复核结算 | `make check` |
