@@ -1,0 +1,8 @@
+{
+  "network": "Mainnet",
+  "manifest": "../deployments/mainnet.json",
+  "ckbRpc": "https://mainnet.ckb.dev",
+  "bitcoinApi": "https://blockstream.info/api",
+  "confirmations": 24,
+  "watch": null
+}

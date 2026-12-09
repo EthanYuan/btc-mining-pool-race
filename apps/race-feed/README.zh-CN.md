@@ -11,28 +11,16 @@
 ```sh
 cargo fetch --locked
 mkdir -p build
-cargo run --release --locked --offline -p race-feed -- serve apps/race-feed/testnet.json build/chain-only.sqlite 8787
+cargo build --release --locked --offline -p race-feed
+target/release/race-feed check-config config/feed.example.json
+target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 8787
 ```
 
-打开[当前快照](http://127.0.0.1:8787/v1/snapshot)。[网络配置](testnet.json)用创世块哈希指定 CKB 测试网和 Bitcoin Testnet4。这里尚未配置 Race 部署，读取成功后会看到两条链的观测数据，以及 `status: "unconfigured"`、`lobby: null` 和 `rounds: null`。Bitcoin 数据可能稍后返回。可执行 `make e2e` 单次联网读取。Cargo 的 offline 参数只管依赖下载，运行中的服务会访问配置的节点。
+打开[当前快照](http://127.0.0.1:8787/v1/snapshot)。[服务配置](../../config/feed.example.json)选用 [CKB 测试网与 Bitcoin Testnet4 清单](../../deployments/testnet.json)。未配置部署时，读取成功后可见 `status: "unconfigured"`、`lobby: null` 和 `rounds: null`。Bitcoin 数据可能稍后返回。可执行 `make e2e` 单次联网读取。Cargo 的 offline 参数只管依赖下载，运行中的服务会访问配置的节点。
 
-接入已部署的奖池时，将配置复制到 `build/network.json`，把 deployment 的 null 换成下列结构。根据可信部署记录填写小写十六进制标识，列出所有要查询的池，起始高度不能晚于第一笔相关交易。节点须支持 CKB RPC、历史交易和 Indexer。服务按配置核对网络和完整 type，无法发现配置中缺少的池，也不能独立证明节点返回了所有交易。
+同时运行主网与测试网、登记合约和索引范围、更换 SPV 实例的方法见[网络配置](../../docs/deployment.zh-CN.md)。[原单文件配置](testnet.json)仍可使用。服务核对所选网络和完整脚本，无法发现配置中缺少的奖池，也不能独立证明节点返回了所有交易。
 
-```json
-{
-  "codeHash": "0x<已部署合约的 32 字节代码哈希>",
-  "hashType": "data2",
-  "spvTypeHash": "0x<现行实例的 32 字节哈希>",
-  "pools": ["0x<32 字节奖池标识>"],
-  "fromBlock": 123456
-}
-```
-
-```sh
-cargo run --release --locked --offline -p race-feed -- serve build/network.json build/pools.sqlite 8787
-```
-
-换网络或改部署信息后使用另一个索引文件。节点地址可以更换。私有 RPC 地址留在本地。服务只监听 IPv4 回环地址，允许 localhost 和 127.0.0.1 来源的普通 GET 请求。前端可轮询快照。CKB 和 Bitcoin 分别在每次刷新结束 20 秒和 60 秒后再次查询。
+服务只监听 IPv4 回环地址，允许 localhost 和 127.0.0.1 来源的普通 GET 请求。前端可轮询快照。CKB 和 Bitcoin 分别在每次刷新结束 20 秒和 60 秒后再次查询。
 
 ## 接入「我的下注」
 

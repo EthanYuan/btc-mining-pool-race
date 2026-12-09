@@ -1,0 +1,16 @@
+{
+  "network": "Testnet4",
+  "manifest": "../deployments/testnet.json",
+  "confirmations": 24,
+  "roundDefaults": {
+    "betWindowSeconds": 3600,
+    "reviewWindowSeconds": 1800,
+    "resultGraceSeconds": 43200,
+    "refundWaitSeconds": 7200,
+    "leadBlocks": 6,
+    "resultDepth": 5,
+    "minStakeShannons": "30000000000",
+    "maxBets": 2000,
+    "rakeBps": 200
+  }
+}
