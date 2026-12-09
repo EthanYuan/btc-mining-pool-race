@@ -1,0 +1,23 @@
+[package]
+name = "race-feed"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Read-only Race history and player queries from public chain data"
+
+[dependencies]
+anyhow = "=1.0.105"
+bitcoin = { version = "=0.32.102", default-features = false, features = ["std"] }
+ckb-gen-types = { version = "=1.1.2", default-features = false }
+ckb-hash = { version = "=1.1.1", default-features = false, features = ["ckb-contract"] }
+hex = "=0.4.3"
+molecule.workspace = true
+race-judge = { path = "../../crates/race-judge" }
+rusqlite = { version = "=0.37.0", features = ["bundled"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+tiny_http = "=0.12.0"
+
+[build-dependencies]
+molecule-codegen.workspace = true
