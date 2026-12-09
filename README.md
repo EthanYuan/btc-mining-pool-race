@@ -71,3 +71,4 @@ Run `make setup` once and `make check` offline.
 | Select eligible bets and construct ordered collection transactions | `make check` |
 | Build seal, refund and renewal transactions from a live roster | `make check` |
 | Build Bitcoin seals and replay settlement bytes against CKB-VM | `make check` |
+| Recover the opening and verify canonical chain data before signing | `make check` |

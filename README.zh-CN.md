@@ -71,3 +71,4 @@
 | 筛选合格注单并按序构造入池交易 | `make check` |
 | 构造封盘、退款和续期交易 | `make check` |
 | 构造 Bitcoin 封盘承诺并逐字节复核结算 | `make check` |
+| 还原开期交易并独立核验两条链 | `make check` |

@@ -586,6 +586,57 @@ export async function settle(
     winner,
   );
 }
+export * from "./chain.js";
+
+/** Recover the immutable map by following input zero to the open or renew transaction. */
+export async function recoverOpening(
+  d: Deployment,
+  out: ccc.OutPoint,
+  read: (
+    p: ccc.OutPoint,
+    live: boolean,
+  ) => Promise<Born & { tx: ccc.Transaction }>,
+) {
+  const current = await read(out, true);
+  const a = readRound(d, current.cell);
+  check(a.phase !== 3, "period has ended");
+  const type = checkedType(d, current.cell);
+  const digest = ccc.hashCkb(configCodec.encode(a.config));
+  let cursor = current,
+    point = out;
+  const seen = new Set<string>();
+  for (;;) {
+    const item = readRound(d, cursor.cell);
+    check(
+      cursor.cell.outPoint.eq(point) &&
+        cursor.tx.hash() === point.txHash &&
+        !seen.has(point.txHash) &&
+        type.eq(checkedType(d, cursor.cell)) &&
+        item.period === a.period &&
+        item.carry === a.carry &&
+        ccc.hashCkb(configCodec.encode(item.config)) === digest,
+      "inconsistent pool history",
+    );
+    seen.add(point.txHash);
+    if (item.phase === 0 && item.openedAt === 0n && !item.bets.length) {
+      const data = cursor.tx.getWitnessArgs(Number(point.index))?.outputType;
+      check(
+        data?.startsWith("0x00000000") &&
+          (!a.openedAt || a.openedAt === cursor.height),
+        "missing opening witness",
+      );
+      const map = poolMap.decode(ccc.bytesFrom(data!).slice(4));
+      validMap(a.config, map);
+      return { current, opening: cursor, map };
+    }
+    const prev = cursor.tx.inputs[0]?.previousOutput;
+    check(prev, "invalid predecessor");
+    point = prev;
+    const before = await read(prev, false);
+    check(before.height <= cursor.height, "inverted block heights");
+    cursor = before;
+  }
+}
 
 export function admit(d: Deployment, current: Born, candidates: Born[]) {
   const a = readRound(d, current.cell),
