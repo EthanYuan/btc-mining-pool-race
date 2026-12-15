@@ -1,0 +1,273 @@
+/* Keep the artwork anchored. The three wakes trail behind the manes. */
+.wind,
+.time-rail {
+  position: absolute;
+  pointer-events: none;
+}
+.wind {
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  z-index: -1;
+  mix-blend-mode: screen;
+}
+.wind path,
+.wind circle {
+  opacity: 0;
+}
+.time-rail {
+  inset: auto 0 0;
+  height: 3px;
+  background: #ffffff12;
+}
+.time-rail i,
+.meter i {
+  display: block;
+  transform-origin: left center;
+}
+.time-rail i {
+  height: 100%;
+  background: linear-gradient(90deg, #a2ca3880, var(--lime));
+  box-shadow: 0 0 11px #cefa4066;
+}
+.time-rail i::after {
+  content: '';
+  display: block;
+  margin-left: auto;
+  height: 100%;
+  width: 13px;
+  border-radius: 6px;
+  background: #f7ffd9;
+  box-shadow: 0 0 10px 3px #cefa4099;
+}
+.countdown b {
+  display: inline-flex;
+  overflow: hidden;
+  padding-block: 2px;
+}
+.countdown i {
+  display: inline-block;
+  width: 1ch;
+}
+.hero[data-stale='true'] .status i {
+  animation: none;
+}
+.hero[data-stage='seal'] .status {
+  background: #123b42;
+  color: #9ff9ff;
+}
+.hero[data-stage='watch'] .status {
+  background: #39281b;
+  color: #ffc58a;
+}
+.hero[data-stage='seal']::after,
+.finish-card[data-awarded='true']::after,
+.steps-track[data-playing='true'] [aria-current]::after {
+  pointer-events: none;
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  transform-origin: left;
+  background: currentColor;
+}
+.hero[data-stage='seal']::after {
+  color: #6dddec;
+  box-shadow: 0 0 16px #36e4ff77;
+}
+.finish-card[data-awarded='true'] {
+  overflow: hidden;
+  border-color: #cefa4090;
+}
+.finish-card[data-awarded='true']::after {
+  color: var(--lime);
+}
+.confirmations {
+  display: flex;
+  gap: 5px;
+  padding: 4px 0 13px;
+}
+.confirmations i {
+  flex: 1;
+  border-radius: 2px;
+  height: 5px;
+  background: var(--line);
+}
+.confirmations [data-confirmed='true'] {
+  background: var(--cyan);
+  transform-origin: left;
+}
+
+/* The same identity color travels from a row to the slip. */
+.option-row.selected {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--group) 11%, var(--panel)), var(--panel));
+  box-shadow: inset 3px 0 var(--group);
+}
+.meter i {
+  background: var(--group);
+}
+.selected .radio {
+  background: var(--group);
+  border-color: var(--group);
+  color: var(--ink);
+}
+.choice {
+  background: color-mix(in srgb, var(--group) 9%, var(--panel));
+  border-color: color-mix(in srgb, var(--group) 32%, var(--panel));
+}
+.choice:hover {
+  border-color: var(--group);
+}
+.play-buttons .auto-play {
+  background: var(--accent);
+  color: var(--base);
+  border-color: transparent;
+}
+.auto-play svg {
+  fill: currentColor;
+}
+.auto-play[data-autoplay='playing'] svg {
+  stroke-width: 3.5;
+}
+.steps-track [aria-current] {
+  position: relative;
+  overflow: hidden;
+}
+.steps-track[data-playing='true'] [aria-current]::after {
+  opacity: .42;
+}
+@media (max-width: 540px) {
+  .wind {
+    inset: -2% auto auto 4%;
+    width: 111%;
+    height: 93%;
+    mask-image: linear-gradient(90deg, transparent 35%, #000 65%);
+  }
+}
+@media (max-width: 370px) {
+  .play-actions {
+    gap: 4px;
+  }
+  .play-buttons .square {
+    width: 24px;
+  }
+}
+
+/* The base layout is also the reduced-motion presentation. */
+@media (prefers-reduced-motion: no-preference) {
+  .wind path {
+    stroke-width: 1.4;
+    vector-effect: non-scaling-stroke;
+    animation: wake linear infinite;
+  }
+  .wind path:nth-child(3n + 1) {
+    stroke-width: 2;
+  }
+  .wind circle {
+    animation: dust ease-out infinite;
+  }
+  .hero[data-stage='seal']::after,
+  .finish-card[data-awarded='true']::after,
+  .confirmations [data-confirmed='true'] {
+    animation: fill-track .48s cubic-bezier(.2, .75, .2, 1) backwards;
+  }
+  .hero .status,
+  .jackpot > span,
+  .notice .panel-head .soft {
+    animation: register .32s cubic-bezier(.2, .82, .2, 1);
+  }
+  .countdown i:not(:nth-child(3n)) {
+    animation: tick-over .2s cubic-bezier(.2, .8, .24, 1);
+  }
+  .time-rail i {
+    transition: transform 1s linear;
+  }
+  .finish-card[data-awarded='true'] > svg {
+    animation: trophy-in .58s cubic-bezier(.16, .75, .25, 1.25);
+  }
+  .room[aria-pressed='true']::after {
+    animation: mark .3s ease-out;
+  }
+  .option-row {
+    transition: box-shadow .24s, background-color .18s;
+  }
+  .selected .radio,
+  .choice .crest {
+    animation: mark .32s cubic-bezier(.17, .8, .3, 1.35);
+  }
+  .choice > span {
+    animation: register .24s ease-out;
+  }
+  .meter i {
+    transition: transform .45s cubic-bezier(.2, .74, .18, 1);
+  }
+  @starting-style {
+    .meter i {
+      transform: scaleX(0) !important;
+    }
+  }
+  .plot svg path,
+  .option-row.selected .spark {
+    animation: draw-history .53s cubic-bezier(.22, .68, .2, 1);
+  }
+  .cursor {
+    transition: left 90ms ease-out;
+  }
+  .cursor i {
+    transition: top 90ms ease-out;
+    box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 15%, transparent);
+  }
+  .steps-track[data-playing='true'] [aria-current]::after {
+    animation: fill-track 3s linear;
+  }
+  dialog[open] {
+    animation: sheet-in .2s cubic-bezier(.22, .77, .28, 1);
+  }
+  dialog[open]::backdrop {
+    animation: dim-in .2s ease-out;
+  }
+}
+@keyframes wake {
+  from { opacity: 0; stroke-dashoffset: 26; }
+  22% { opacity: .9; }
+  70% { opacity: .52; }
+  to { opacity: 0; stroke-dashoffset: -100; }
+}
+@keyframes dust {
+  from { opacity: 0; transform: translate(16px, 15px); }
+  18% { opacity: .95; }
+  60% { opacity: .55; }
+  to { opacity: 0; transform: translate(-126px, -31px); }
+}
+@keyframes tick-over {
+  from { opacity: .4; transform: translateY(-55%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes register {
+  from { opacity: .66; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fill-track {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes mark {
+  from { transform: scale(.72); opacity: .5; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes draw-history {
+  from { clip-path: inset(-8% 100% -8% -1%); }
+  to { clip-path: inset(-8% -1% -8% -1%); }
+}
+@keyframes trophy-in {
+  from { transform: translateY(5px) scale(.65) rotate(-16deg); opacity: .45; }
+  to { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+}
+@keyframes sheet-in {
+  from { opacity: .45; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes dim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
