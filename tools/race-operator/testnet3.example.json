@@ -1,0 +1,23 @@
+{
+  "network": "Testnet3",
+  "firstJob": 3,
+  "entrySeconds": 6600,
+  "intervalSeconds": 4800,
+  "reviewSeconds": 1200,
+  "minimumCKB": 300,
+  "maximumCKB": 310,
+  "slots": 2000,
+  "leadBlocks": 6,
+  "resultDepth": 5,
+  "feePerCommitSat": 160,
+  "changeFloor": 295,
+  "depth": 38,
+  "targets": {
+    "A": 1,
+    "B": 2
+  },
+  "maxUnresolved": 12,
+  "mode": "operate",
+  "npc": false,
+  "freeFaucet": false
+}

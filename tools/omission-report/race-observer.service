@@ -1,0 +1,21 @@
+[Unit]
+Description=Read-only Race Testnet3 observer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=race-observer
+StateDirectoryMode=0700
+RuntimeDirectory=race-observer
+RuntimeDirectoryMode=0700
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+TimeoutStartSec=12min
+ExecStart=/bin/bash /opt/race-observer/refresh.sh
+EnvironmentFile=/etc/race-observer.conf
+ExecStartPost=+/usr/bin/python3 -I /opt/race-observer/install-snapshot.py /run/race-observer/ready ${OBSERVER_PUBLIC}

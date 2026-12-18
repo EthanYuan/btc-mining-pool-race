@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 4,
+  "compatibleFeedVersions": [
+    "0.1.0"
+  ],
+  "network": "Testnet3",
+  "ckbGenesis": "0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606",
+  "bitcoinGenesis": "000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943",
+  "deployment": {
+    "codeHash": "0x33383220e4849543156e535c9dab0605bb1aaa396d1984c881a3b91861fd0a50",
+    "hashType": "data2",
+    "cellDep": {
+      "outPoint": {
+        "txHash": "0x77d4c219e2b494ba9451c0ea8e1b1d1cf4f47c673835383a8b2297be3b03e911",
+        "index": 0
+      },
+      "depType": "code"
+    },
+    "spvTypeHash": "0xba9d95de114a38f42097b7a3a06eff2d6d661a77835a1d13d25bb87a3d78c5ae",
+    "feeCeilingShannons": "1000000"
+  }
+}

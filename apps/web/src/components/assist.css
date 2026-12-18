@@ -1,0 +1,117 @@
+.intermission,
+.assistance {
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+  min-width: 0;
+}
+.intermission {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 18px;
+}
+.intermission strong,
+.assist-title strong {
+  font-size: 15px;
+  margin-right: 12px;
+}
+.intermission span,
+.assistance small {
+  color: var(--muted);
+}
+.assistance.urgent {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.intermission details[open] {
+  flex-basis: 100%;
+}
+.intermission summary,
+.intermission a,
+.assistance summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.support-body {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 10px;
+}
+.support-body div {
+  min-width: 0;
+}
+.support-body img {
+  image-rendering: pixelated;
+  background: white;
+  border-radius: 6px;
+}
+.assistance p,
+.support-body p {
+  margin: 6px 0;
+}
+.assistance button,
+.intermission button {
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+  margin: 6px 9px 2px 0;
+}
+.intermission button {
+  display: block;
+}
+.assistance button:hover,
+.intermission button:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.assist-title span {
+  margin-right: 12px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.assist-review code {
+  display: block;
+  font-size: 12px;
+}
+.assist-review ol {
+  max-height: 240px;
+  overflow: auto;
+  padding-left: 26px;
+}
+@media (max-width: 600px) {
+  .support-body {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .intermission strong,
+  .assist-title strong {
+    display: block;
+  }
+  .intermission,
+  .assistance {
+    padding: 12px;
+  }
+}
+
+.hero-content .refund-reason {
+  margin: 10px 0 0;
+  color: #e3e9ee;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.refund-reason span {
+  display: block;
+  color: #c2ccd3;
+}

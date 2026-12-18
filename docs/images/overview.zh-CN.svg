@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 462" width="960" height="462" role="img" aria-labelledby="title desc">
 <title id="title">btc-mining-pool-race 的一局怎么进行</title>
-<desc id="desc">在 CKB 上，运营方建局，玩家下注，下注被归集进名单，然后封盘。一笔对封盘后的这一局作出承诺的 Bitcoin 交易，入块高度至少比目标区块 H 早 lead_blocks 个区块。H 被压得足够深以后，任何人带上两份 SPV 证明在 CKB 上结算：合约读 H 的 coinbase，把钱付给所有人。</desc>
+<desc id="desc">只看 H 的 coinbase。有人押中则分奖，无人押中则累积，未命中候选只退本期。</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif}
 .m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:.93em}
@@ -61,10 +61,10 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helveti
 <text x="40" y="46" class="tb" font-size="12" font-weight="600" letter-spacing="1.5">BITCOIN</text>
 <rect x="20" y="230" width="920" height="212" rx="8" class="lc"/>
 <text x="40" y="256" class="tc" font-size="12" font-weight="600" letter-spacing="1.5">CKB</text>
-<text x="40" y="78" class="t" font-size="14" font-weight="600">区块 H 由哪个矿池挖出？</text>
-<text x="40" y="100" class="s" font-size="12.5">一个选项登记的地址合计收到 H 的 coinbase</text>
-<text x="40" y="118" class="s" font-size="12.5">输出总额的至少九成，它就胜出。</text>
-<text x="40" y="140" class="s" font-size="12.5">无人胜出时，各退原注额。</text>
+<text x="40" y="78" class="t" font-size="14" font-weight="600">哪一组在目标高度 H 命中？</text>
+<text x="40" y="100" class="s" font-size="12.5">只看指定区块的实际收款。</text>
+<text x="40" y="118" class="s" font-size="12.5">达到九成的登记组胜出。</text>
+<text x="40" y="140" class="s" font-size="12.5">未命中候选只退本期，保留历史奖金。</text>
 <path d="M645,118 H757" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
 <text x="701" y="108" class="tb" font-size="12" text-anchor="middle">≥ <tspan class="m">lead_blocks</tspan></text>
 <path d="M791,111 H807" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
@@ -77,15 +77,15 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helveti
 <text x="551" y="62" class="bt" font-size="11.5" text-anchor="middle" font-weight="600">5</text>
 <text x="568" y="63" class="t" font-size="13.5" font-weight="600">在 Bitcoin 上留记录</text>
 <text x="568" y="80" class="tb" font-size="11.5">任何人</text>
-<text x="776" y="63" class="t" font-size="13.5" text-anchor="middle" font-weight="600">区块 H</text>
-<text x="776" y="80" class="s" font-size="12" text-anchor="middle">coinbase 付给某个矿池</text>
+<text x="776" y="63" class="t" font-size="13.5" text-anchor="middle" font-weight="600">目标块 H</text>
+<text x="776" y="80" class="s" font-size="12" text-anchor="middle">只验这笔 coinbase</text>
 <text x="845" y="147" class="s" font-size="12" text-anchor="middle">+ 要求的深度</text>
 <rect x="44" y="262" width="132" height="100" rx="8" class="cc" stroke-width="1.25"/>
 <circle cx="66" cy="285" r="10" class="bc"/>
 <text x="66" y="289" class="bt" font-size="11.5" text-anchor="middle" font-weight="600">1</text>
 <text x="83" y="290" class="t" font-size="13.5" font-weight="600">建局</text>
 <text x="56" y="311" class="tc" font-size="11.5">运营方</text>
-<text x="56" y="331" class="s" font-size="12">押金、区块 H、</text>
+<text x="56" y="331" class="s" font-size="12">奖池、区块 H、</text>
 <text x="56" y="348" class="s" font-size="12">选项、抽成</text>
 <rect x="182" y="262" width="132" height="100" rx="8" class="cc" stroke-width="1.25"/>
 <circle cx="204" cy="285" r="10" class="bc"/>
@@ -93,7 +93,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helveti
 <text x="221" y="290" class="t" font-size="13.5" font-weight="600">下注</text>
 <text x="194" y="311" class="tc" font-size="11.5">玩家</text>
 <text x="194" y="331" class="s" font-size="12">选一个选项，</text>
-<text x="194" y="348" class="s" font-size="12">押入 CKB</text>
+<text x="194" y="348" class="s" font-size="12">300 CKB 起</text>
 <rect x="320" y="262" width="132" height="100" rx="8" class="cc" stroke-width="1.25"/>
 <circle cx="342" cy="285" r="10" class="bc"/>
 <text x="342" y="289" class="bt" font-size="11.5" text-anchor="middle" font-weight="600">3</text>
@@ -114,15 +114,15 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helveti
 <text x="807" y="290" class="t" font-size="13.5" font-weight="600">结算</text>
 <text x="780" y="311" class="tc" font-size="11.5">任何人</text>
 <text x="780" y="331" class="s" font-size="12">读 coinbase，</text>
-<text x="780" y="348" class="s" font-size="12">付给所有人</text>
+<text x="780" y="348" class="s" font-size="12">按赛果结算</text>
 <path d="M590,312 H768" class="lnc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ac)"/>
 <text x="679" y="304" class="tc" font-size="12.5" text-anchor="middle" font-weight="600">封盘后的这一局</text>
-<text x="679" y="329" class="s" font-size="12" text-anchor="middle">等 H 出块并压够深度</text>
+<text x="679" y="329" class="s" font-size="12" text-anchor="middle">等目标块及确认</text>
 <path d="M611,111 H534 Q524,111 524,121 V262" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ab)"/>
 <text x="514" y="207" class="tb" font-size="12.5" text-anchor="end">对封盘后的这一局作出承诺</text>
 <path d="M626,126 V190 Q626,200 636,200 H832 Q842,200 842,210 V262" class="ln" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#an)"/>
 <path d="M776,126 V200" class="ln" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="709" y="219" class="t" font-size="12.5" text-anchor="middle">两份 SPV 证明，同一枚 Client Cell</text>
-<text x="44" y="396" class="s" font-size="12">运营方归集了至少一份下注以后，任何人都能把这一局办完：补录、封盘、留记录、结算。</text>
-<text x="44" y="416" class="s" font-size="12">运营方一份都没有归集时，这一局办不成，玩家各自取回下注。</text>
+<text x="709" y="219" class="t" font-size="12.5" text-anchor="middle">两份证明，同一 Client</text>
+<text x="44" y="396" class="s" font-size="12">只有主办方归集。名单非空时，到期可由任何人封盘。未入池的下注到期全额退回。</text>
+<text x="44" y="416" class="s" font-size="12">无人押中时全部累积。只有原主办方可以续期，永久失联时历史奖金可能永久锁定。</text>
 </svg>
