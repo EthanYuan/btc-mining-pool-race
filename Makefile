@@ -21,5 +21,4 @@ check:
 	$(MAKE) -C tools/omission-report check
 	npm test --prefix race-sdk
 	node race-sdk/vm-check.mjs build/vm-cases
-	npm run typecheck --prefix apps/web
-	npm test --prefix apps/web
+	$(MAKE) -C apps/web check
