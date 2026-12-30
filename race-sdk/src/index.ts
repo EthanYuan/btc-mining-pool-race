@@ -586,6 +586,7 @@ export async function settle(
     winner,
   );
 }
+export * from "./operator.js";
 export * from "./chain.js";
 
 /** Recover the immutable map by following input zero to the open or renew transaction. */
