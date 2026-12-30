@@ -11,6 +11,7 @@ mod cache;
 mod chain;
 #[cfg(test)]
 mod chain_tests;
+mod config;
 mod decode;
 mod model;
 #[cfg(test)]
@@ -18,13 +19,25 @@ mod tests;
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let check = args.len() == 2 && args[0] == "check-config";
     ensure!(
-        (3..=4).contains(&args.len()) && matches!(args[0].as_str(), "once" | "serve"),
-        "race-feed once|serve NETWORK.json CACHE.sqlite [PORT]"
+        check || (3..=4).contains(&args.len()) && matches!(args[0].as_str(), "once" | "serve"),
+        "race-feed check-config PROFILE.json | once|serve PROFILE.json CACHE.sqlite [PORT]"
     );
-    let cfg: chain::Network = serde_json::from_slice(&std::fs::read(&args[1])?)?;
+    let cfg = config::load(args[1].as_ref())?;
+    let fingerprint = cfg.fingerprint()?;
+    if check {
+        println!(
+            "{}",
+            json!({
+                "network":cfg.network,"ckbGenesis":cfg.ckb_genesis,"bitcoinGenesis":cfg.bitcoin_genesis,
+                "deploymentConfigured":cfg.deployment.is_some(),"readOnly":true,"fingerprint":fingerprint,
+            })
+        );
+        return Ok(());
+    }
     let mut db = cache::open(&args[2])?;
-    cache::bind(&db, &cfg.fingerprint()?)?;
+    cache::bind(&db, &fingerprint)?;
     if args[0] == "once" {
         let mut s = api::Health::synced(
             chain::sync(&mut db, &chain::Node(&cfg.ckb_rpc), &cfg).context("CKB checkpoint")?,

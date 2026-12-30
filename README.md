@@ -66,3 +66,4 @@ Run `make setup` once and `make check` offline.
 | Follow canonical CKB rounds through restarts and forks | `make check` |
 | Read provisional Bitcoin results from the target coinbase | `make check` |
 | Serve read-only round snapshots and personal bet history | `make check` |
+| Separate deployment records from node and cache profiles | `make check` |

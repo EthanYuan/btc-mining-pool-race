@@ -11,28 +11,16 @@ Use stable Rust, a C compiler for the bundled SQLite library and curl with HTTPS
 ```sh
 cargo fetch --locked
 mkdir -p build
-cargo run --release --locked --offline -p race-feed -- serve apps/race-feed/testnet.json build/chain-only.sqlite 8787
+cargo build --release --locked --offline -p race-feed
+target/release/race-feed check-config config/feed.example.json
+target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 8787
 ```
 
-Open [the snapshot](http://127.0.0.1:8787/v1/snapshot). The [network configuration](testnet.json) selects CKB testnet and Bitcoin Testnet4 by their genesis hashes. It has no Race deployment. A successful read returns both chain observations, `status: "unconfigured"`, `lobby: null` and `rounds: null`. Bitcoin may still be loading. Run `make e2e` for a single network read. The offline Cargo flag applies to package resolution. The running program contacts the configured endpoints.
+Open [the snapshot](http://127.0.0.1:8787/v1/snapshot). The [profile](../../config/feed.example.json) selects the [CKB testnet and Bitcoin Testnet4 manifest](../../deployments/testnet.json). A successful read with no deployment returns `status: "unconfigured"`, `lobby: null` and `rounds: null`. Bitcoin may still be loading. Run `make e2e` for one network read. Cargo's offline flag applies to package resolution. The running program contacts the configured endpoints.
 
-For a deployed pool, copy the file to `build/network.json` and replace the null deployment with trusted values. Use lowercase hex. Include every pool to be indexed and choose a starting block at or before the first relevant Race transaction. The node must provide CKB RPC, historical transactions and the indexer. The program checks the chain and the exact scripts supplied by the operator. It cannot detect an omitted pool or independently prove that a provider returned every transaction.
+See [network configuration](../../docs/deployment.md) to run mainnet alongside testnet, configure a deployed contract and watch list, or rotate an SPV instance. The [original inline profile](testnet.json) remains supported. The service checks the selected chains and exact scripts. It cannot discover omitted pools or independently prove that a provider returned every transaction.
 
-```json
-{
-  "codeHash": "0x<32-byte deployed code hash>",
-  "hashType": "data2",
-  "spvTypeHash": "0x<32-byte current instance hash>",
-  "pools": ["0x<32-byte pool ID>"],
-  "fromBlock": 123456
-}
-```
-
-```sh
-cargo run --release --locked --offline -p race-feed -- serve build/network.json build/pools.sqlite 8787
-```
-
-Changing the deployment or either chain requires a separate cache. Endpoint URLs can change. Keep private RPC URLs out of version control. The HTTP listener binds to IPv4 loopback. Plain GET requests from a localhost or 127.0.0.1 origin are allowed. Poll the snapshot for updates. CKB and Bitcoin refresh independently, with 20 and 60 seconds between completed attempts.
+The HTTP listener binds to IPv4 loopback. Plain GET requests from a localhost or 127.0.0.1 origin are allowed. Poll the snapshot for updates. CKB and Bitcoin refresh independently, with 20 and 60 seconds between completed attempts.
 
 ## Connect a player
 
