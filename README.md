@@ -69,3 +69,4 @@ Run `make setup` once and `make check` offline.
 | Separate deployment records from node and cache profiles | `make check` |
 | Build opening, bet and refund transactions with CCC | `make check` |
 | Select eligible bets and construct ordered collection transactions | `make check` |
+| Build seal, refund and renewal transactions from a live roster | `make check` |

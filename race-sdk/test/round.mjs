@@ -72,6 +72,53 @@ const checks = {
 };
 const bet = (n, choice = 0) =>
   asCell(r.place(deployment, round, checks, lock(n), choice, S));
+test("opening, admission, eviction, freezing and full refund use the contract layout", () => {
+  assert.equal(state.period, 1n);
+  const b = bet(7),
+    a = block(round, 30);
+  const collected = asCell(
+    r.collect(deployment, a, [block(b, 42), block(bet(8), 43)], funding),
+  );
+  assert.equal(r.readRound(deployment, collected).openedAt, 30n);
+  const replaced = r.collect(
+    deployment,
+    block(collected, 51),
+    [block(bet(6), 41)],
+    funding,
+  );
+  assert.equal(replaced.outputs[1].capacity, S);
+  assert.ok(replaced.outputs[1].lock.eq(lock(8)));
+  const seal = r.advance(deployment, block(asCell(replaced), 52), "seal");
+  assert.equal(seal.inputs[0].since, config.sealDeadline);
+  const pending = r.advance(deployment, block(asCell(seal), 53), "request");
+  const refund = r.advance(deployment, block(asCell(pending), 54), "refund");
+  assert.equal(refund.inputs[0].since, config.refundWait);
+  assert.equal(refund.outputs[0].capacity, S);
+  assert.equal(r.readRound(deployment, asCell(refund, 2)).phase, 3);
+  const next = r.open(
+    deployment,
+    { ...config, targetHeight: 2050 },
+    map,
+    funding,
+    9n * S,
+    asCell(refund, 2),
+  );
+  assert.equal(r.readRound(deployment, asCell(next)).period, 2n);
+  assert.equal(r.refundBet(deployment, b).outputs[0].capacity, S);
+  assert.throws(() =>
+    r.collect(deployment, block(collected, 51), [block(bet(6), 43)], funding),
+  );
+  assert.throws(() => r.collect(deployment, a, [block(b, 30)], funding));
+  assert.throws(() =>
+    r.collect(
+      deployment,
+      a,
+      [{ ...block(b, 33), timestamp: 10000001n }],
+      funding,
+    ),
+  );
+  assert.throws(() => r.advance(deployment, a, "seal"));
+});
 test("refuse unsafe wallet plans and malformed or stale deployments", () => {
   for (const change of [
     { openingConfirmations: 23 },
@@ -92,6 +139,27 @@ test("refuse unsafe wallet plans and malformed or stale deployments", () => {
   assert.throws(() => r.readRound({ ...deployment, hashType: "type" }, round));
   assert.throws(() =>
     r.open(deployment, { ...config, maxBets: 2001 }, map, funding, 10n * S),
+  );
+});
+test("integer settlement preserves prior prizes, pays rounding dust in order and handles 2000 entries", () => {
+  const roster = [1n, 2n, 3n].map((n, i) => ({
+    nums: { choice: i === 2 ? 1 : 0, stake: n * S, born: 40n },
+    payoutLock: lock(i + 3),
+  }));
+  const a = { ...state, carry: 3n * S, bets: roster };
+  assert.deepEqual(
+    r.distribute(a, 0).payouts.map((x) => x.amount),
+    [88200000000n, 176400000000n],
+  );
+  assert.equal(r.distribute(a, undefined).carry, 3n * S);
+  assert.equal(
+    r.distribute({ ...a, bets: roster.slice(0, 2) }, 1).carry,
+    6n * S,
+  );
+  const full = r.distribute({ ...a, bets: Array(2000).fill(roster[0]) }, 0);
+  assert.equal(
+    full.payouts.reduce((n, p) => n + p.amount, full.fee),
+    2003n * S,
   );
 });
 test("collection includes earlier admissible bets before later ones and never displaces a tie", () => {
