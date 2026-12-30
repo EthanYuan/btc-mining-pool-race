@@ -64,3 +64,4 @@ Run `make setup` once and `make check` offline.
 | Show the evidence behind each admission decision | `make check` |
 | Index player history and reversible checkpoints in SQLite | `make check` |
 | Follow canonical CKB rounds through restarts and forks | `make check` |
+| Read provisional Bitcoin results from the target coinbase | `make check` |

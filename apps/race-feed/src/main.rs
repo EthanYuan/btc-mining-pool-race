@@ -1,5 +1,6 @@
 use anyhow::{ensure, Result};
 use serde_json::{json, Value};
+pub mod bitcoin_feed;
 pub mod cache;
 pub mod chain;
 #[cfg(test)]

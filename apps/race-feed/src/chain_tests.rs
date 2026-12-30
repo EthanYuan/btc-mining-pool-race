@@ -305,6 +305,24 @@ fn r135_paged_indexer_does_not_drop_a_full_page() -> Result<()> {
     Ok(())
 }
 #[test]
+fn r128_coinbase_is_provisional_and_bound_to_height_and_txid() -> Result<()> {
+    let raw =
+        hex::decode(include_str!("../../../crates/race-judge/tests/fixtures/840000.hex").trim())?;
+    let tx = race_judge::StrippedTransaction::parse(&raw).unwrap();
+    let mut id = tx.txid();
+    id.reverse();
+    let block = crate::bitcoin_feed::block(840000, &h(100)[2..], &hex::encode(id), &raw)?;
+    assert_eq!(block["provisional"], true);
+    assert_eq!(block["height"], 840000);
+    assert!(block["outputs"].as_array().unwrap().len() > 1);
+    assert!(crate::bitcoin_feed::block(840000, &h(100)[2..], &"00".repeat(32), &raw).is_err());
+    let mut v = json!({"height":840001,"mappingBytes":hex0(map()),"terms":{"poolCount":2}});
+    assert!(crate::bitcoin_feed::judge(&v, &block).is_err());
+    v["height"] = json!(840000);
+    assert!(crate::bitcoin_feed::judge(&v, &block)?["hit"].is_null());
+    Ok(())
+}
+#[test]
 fn r135_omitted_history_and_unsupported_output_stop_the_batch() -> Result<()> {
     let mut db = cache::open(":memory:")?;
     let mut c = example();
