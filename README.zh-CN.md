@@ -46,31 +46,10 @@
 
 详细设计见 [docs/design.zh-CN.md](docs/design.zh-CN.md)：数据结构、逐笔交易的规则、各条规则挡住什么，以及用例表。目前只有中文稿，英文版等规则稳定以后再出。
 
-## 进度
+## 当前分支可验证的功能
 
-| 里程碑 | 状态 |
-| --- | --- |
-| 合约在测试环境里走完一局 | 未开始 |
-| 命令行在测试网走完一局 | 未开始 |
-| 运营方后台 | 未开始 |
-| 玩家页面 | 未开始 |
+首次执行 `make setup`，随后执行 `make check` 离线验收。
 
-## 计划中的目录
-
-目录随第一份代码出现，现在还没有。
-
-```txt
-contracts/race/      合约，数据定义先放在里面
-crates/race-judge/   判定库：矿池映射和九成判定
-crates/race-sdk/     交易构造
-apps/                运营方后台和结算命令行，以后的玩家页面
-deployments/         部署信息：网络、合约地址、SPV 实例
-```
-
-## 依赖
-
-[`btc-ckb-kit`](https://github.com/EthanYuan/btc-ckb-kit)：让 CKB 合约核实 Bitcoin 交易的共用工具箱。
-
-## 许可证
-
-[MIT](LICENSE)
+| 功能 | 检查 |
+|---|---|
+| 开池、空期撤销与续期 | `make check` |

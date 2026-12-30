@@ -1,0 +1,9 @@
+/* CKB blockchain.mol wire types used by the race schema.
+ * The Rust module reuses ckb-gen-types' generated entities. */
+array Uint32 [byte; 4];
+array Uint64 [byte; 8];
+array Byte32 [byte; 32];
+vector Bytes <byte>;
+vector BytesVec <Bytes>;
+table Script { code_hash: Byte32, hash_type: byte, args: Bytes, }
+struct OutPoint { tx_hash: Byte32, index: Uint32, }

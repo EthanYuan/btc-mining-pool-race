@@ -1,0 +1,17 @@
+[workspace]
+members = ["contracts/race"]
+exclude = ["build"]
+resolver = "2"
+
+[workspace.dependencies]
+btc-ckb-cell-rules = { path = "build/spv/verification/crates/cell-rules" }
+btc-tx = { path = "build/spv/verification/crates/btc-tx" }
+molecule = { version = "=0.9.2", default-features = false }
+molecule-codegen = { version = "=0.9.2", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
