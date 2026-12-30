@@ -266,6 +266,65 @@ test("collection includes earlier admissible bets before later ones and never di
     0,
   );
 });
+test("the independent reader refuses an incomplete or changed CKB history", async () => {
+  const { auditPool } = await import("../runtime.mjs");
+  const a = r.open(deployment, config, map, funding, 10n * S);
+  const x = r.place(deployment, round, checks, lock(7), 1, S);
+  const b = asCell(x);
+  const entries = [a, x].map((tx, i) => ({
+    txHash: tx.hash(),
+    blockNumber: 10n + BigInt(i),
+    cells: [{ isInput: false, cellIndex: 0n }],
+  }));
+  const api = {
+    getTipHeader: async () => ({ number: 48n, hash: h(48) }),
+    getHeaderByNumberNoCache: async (n) => ({
+      number: n,
+      hash: h(Number(n)),
+      timestamp: 1000000n,
+    }),
+    getTransactionNoCache: async (hash) => ({
+      transaction: hash === a.hash() ? a : x,
+      status: "committed",
+      blockHash: h(hash === a.hash() ? 10 : 11),
+      blockNumber: hash === a.hash() ? 10n : 11n,
+    }),
+    getCellLiveNoCache: async (p) => (p.eq(b.outPoint) ? b : round),
+    findCellsByType: async function* () {
+      yield round;
+      yield b;
+    },
+    findTransactionsByType: async function* () {
+      yield* entries;
+    },
+  };
+  const index = async () => ({ block_number: "0x30", block_hash: h(48) });
+  const result = await auditPool(deployment, api, block(round, 10), index);
+  assert.equal(result.eligible.length, 1);
+  assert.equal(result.times.length, 37);
+  await assert.rejects(
+    auditPool(deployment, api, block(round, 10), async () => ({
+      block_number: "0x30",
+      block_hash: h(47),
+    })),
+  );
+  for (const fault of [
+    { getCellLiveNoCache: async () => undefined },
+    {
+      findTransactionsByType: async function* () {
+        yield entries[0];
+      },
+    },
+    {
+      findTransactionsByType: async function* () {
+        yield entries[1];
+      },
+    },
+  ])
+    await assert.rejects(
+      auditPool(deployment, { ...api, ...fault }, block(round, 10), index),
+    );
+});
 test("Esplora uses browser fetch without rebinding the receiver", async () => {
   const old = globalThis.fetch;
   try {

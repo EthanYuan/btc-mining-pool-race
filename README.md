@@ -73,3 +73,4 @@ Run `make setup` once and `make check` offline.
 | Build Bitcoin seals and replay settlement bytes against CKB-VM | `make check` |
 | Recover the opening and verify canonical chain data before signing | `make check` |
 | Select the next safe action for each independent pool | `make check` |
+| Run the operator from verified network and pool settings | `make check` |
