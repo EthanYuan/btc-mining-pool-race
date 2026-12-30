@@ -1,0 +1,5 @@
+vector Bytes <byte>;
+vector BytesVec <Bytes>;
+
+table PoolRule { name: Bytes, tags: BytesVec, scripts: BytesVec, }
+vector PoolMap <PoolRule>;
