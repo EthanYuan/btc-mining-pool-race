@@ -58,3 +58,4 @@ Run `make setup` once and `make check` offline.
 | Collect eligible bets and refund displaced entries | `make check` |
 | Seal a nonempty roster at its configured deadline | `make check` |
 | Settle a sealed round against the committed Bitcoin block | `make check` |
+| Open a timed refund window and accept a late valid proof | `make check` |
