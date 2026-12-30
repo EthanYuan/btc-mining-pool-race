@@ -77,3 +77,4 @@
 | 选择网络并校验只读数据源 | `make check` |
 | 用独立样例源回放赛期 | `make check` |
 | 核对中英文玩法和证据说明 | `make check` |
+| 自由模拟下注并查看练习回执 | `make check` |

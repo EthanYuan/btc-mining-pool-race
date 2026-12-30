@@ -77,3 +77,4 @@ Run `make setup` once and `make check` offline.
 | Read the selected network through a pinned player feed | `make check` |
 | Play recorded rounds from an isolated sample source | `make check` |
 | Explain pool rules and evidence in English and Chinese | `make check` |
+| Place and replay a simulated bet in Playground | `make check` |
