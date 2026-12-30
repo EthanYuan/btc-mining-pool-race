@@ -67,3 +67,4 @@ Run `make setup` once and `make check` offline.
 | Read provisional Bitcoin results from the target coinbase | `make check` |
 | Serve read-only round snapshots and personal bet history | `make check` |
 | Separate deployment records from node and cache profiles | `make check` |
+| Build opening, bet and refund transactions with CCC | `make check` |

@@ -7,6 +7,10 @@ setup:
 	bash scripts/dependencies.sh
 	cargo fetch --locked
 	cargo fetch --locked --manifest-path tools/omission-report/Cargo.toml
+	npm ci --ignore-scripts --prefix build/ccc/packages/bitcoin
+	npm run build --prefix build/ccc/packages/bitcoin
+	npm ci --ignore-scripts --prefix race-sdk
+	npm run build --prefix race-sdk
 
 check:
 	cargo fmt --all -- --check
@@ -14,3 +18,4 @@ check:
 	python3 scripts/contracts.py --lint
 	RACE_VM_CASES="$(CURDIR)/build/vm-cases" RACE_CONTRACT_ELF="$(CURDIR)/target/riscv64imac-unknown-none-elf/release/mining-pool-race" cargo test --locked --offline --workspace
 	$(MAKE) -C tools/omission-report check
+	npm test --prefix race-sdk
