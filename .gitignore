@@ -6,3 +6,9 @@ AGENTS.local.md
 PLAN.md
 .env
 .env.*
+/config/*.local.json
+/deployments/*.local.json
+
+/apps/web/node_modules/
+/apps/web/dist/
+/apps/web/*.tsbuildinfo
