@@ -16,6 +16,8 @@ bench = false
 required-features = ["ckb-vm"]
 
 [dependencies]
+btc-ckb-spv = { path = "../../build/spv/verification/crates/spv" }
+btc-ckb-commit = { path = "../../build/spv/verification/crates/commit" }
 race-judge = { path = "../../crates/race-judge" }
 btc-ckb-cell-rules.workspace = true
 ckb-std = { version = "=1.1.0", default-features = false, features = ["allocator", "ckb-types", "dummy-atomic", "build-with-clang"] }
@@ -27,3 +29,7 @@ molecule-codegen.workspace = true
 
 [dev-dependencies]
 ckb-testtool = "=0.15.1"
+bitcoin = "0.31"
+ckb-bitcoin-spv-verifier = { path = "../../build/spv/verifier" }
+ckb-bitcoin-spv-prover = { path = "../../build/spv/prover" }
+hex = "0.4"

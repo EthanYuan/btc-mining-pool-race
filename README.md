@@ -55,3 +55,4 @@ Run `make setup` once and `make check` offline.
 | Open a pool and cancel or renew an empty round | `make check` |
 | Return an uncollected bet to its recorded payout lock | `make check` |
 | Classify Bitcoin coinbase tags and calculate exact payouts | `make check` |
+| Collect eligible bets and refund displaced entries | `make check` |

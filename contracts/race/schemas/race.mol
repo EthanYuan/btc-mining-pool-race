@@ -41,3 +41,8 @@ table BetData {
     terms: BetTerms,
     payout_lock: Script,
 }
+
+table Evidence { coinbase: Bytes, proof: Bytes, }
+table PoolRule { name: Bytes, tags: BytesVec, scripts: BytesVec, }
+vector PoolMap <PoolRule>;
+table Settlement { pool_map: PoolMap, seal_tx: Bytes, seal_proof: Bytes, target: Evidence, }
