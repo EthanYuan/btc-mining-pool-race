@@ -1,0 +1,176 @@
+{
+  "block_hash": "0xf64b97f0aebe600e20c2aaf42b62fb3bd85d0c516fadce0f3881aaaf9deedc09",
+  "confirmations": 24,
+  "genesis": "0x1763f2951c93ffe27dc9601925fcfba6d6c2a7634c15f309123bdc6eff4472a8",
+  "height": 500,
+  "operator": "0xb27408f3eeebaefe98afc117c61d8ccd66cf333db0a39261ab9a1182c4ee694e",
+  "periods": [
+    {
+      "collected": 4,
+      "eligible": 5,
+      "evidence": [
+        {
+          "choice": 1,
+          "height": 107,
+          "outpoint": "0x3b4d4932b9fa51c7951a254634149fec64092a4ead16e413ceb79ccf2932ae5a:0",
+          "stake_shannons": "30000000000",
+          "status": "late"
+        },
+        {
+          "choice": 0,
+          "height": 102,
+          "outpoint": "0x465c47984a6774d9c931dc7821db680d5e0d2243865def1bf4a9dbcc9d007c93:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        },
+        {
+          "choice": 1,
+          "height": 103,
+          "outpoint": "0x9881d10fdf85af34e73f9741c11a51b500e61706ca8afd795dd8cdb6b9805058:0",
+          "stake_shannons": "60000000000",
+          "status": "missed"
+        },
+        {
+          "choice": 0,
+          "height": 104,
+          "outpoint": "0x69ffd1397248af174031c213b464538da0da778d7da70c24aeabe30d53cf6a38:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        },
+        {
+          "choice": 1,
+          "height": 105,
+          "outpoint": "0x420310d9b89163b1eeabd7469d75b1be53e19a7a3d4d3e4c74095d81702f376b:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        },
+        {
+          "choice": 0,
+          "height": 106,
+          "outpoint": "0xc850a041a7a35b3483f57fa5848799855f2d192bbf01d59ed3cf0d3f43c87ad9:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        }
+      ],
+      "expected": 5,
+      "ineligible": 0,
+      "late": 1,
+      "missed": 1,
+      "missed_max_shannons": "60000000000",
+      "missed_min_shannons": "60000000000",
+      "open_tx": "0x0e2fd0b4b207d6b7f02484736ff19672746233ec3cb603908f96f8a1283a1c41",
+      "operator": "0xb27408f3eeebaefe98afc117c61d8ccd66cf333db0a39261ab9a1182c4ee694e",
+      "other_excess": 0,
+      "period": 1,
+      "pool": "0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b",
+      "rate_percent": 20.0,
+      "seal_tx": "0x4b78055413a084fc77a716d56cab2e9521c053a0b16a61db2dbd8a0b08ad8da9",
+      "status": "sealed",
+      "target": 840001,
+      "tie_excess": 0
+    },
+    {
+      "collected": 3,
+      "eligible": 5,
+      "evidence": [
+        {
+          "choice": 0,
+          "height": 201,
+          "outpoint": "0x79d0b85f9c65ea357c494101a1c20b720c7ee6b4c57dc92db39e80b0f913bb3d:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        },
+        {
+          "choice": 1,
+          "height": 201,
+          "outpoint": "0x9b8d0b7126ef2a283a58ddc2466a3a216fe1bd5044996c2d76dc43a6fbc2f15b:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        },
+        {
+          "choice": 1,
+          "height": 201,
+          "outpoint": "0xc34c24e4404a95e1e1bf3382967bb1da64d86c5214193c8b6be3ee77f9917d26:0",
+          "stake_shannons": "30000000000",
+          "status": "included"
+        },
+        {
+          "choice": 0,
+          "height": 201,
+          "outpoint": "0x3e8a6c567c6ab41cd76af9e1bf236cc5bfb2ad2a2b06730bf1d561a4da6ab57a:0",
+          "stake_shannons": "30000000000",
+          "status": "tie"
+        },
+        {
+          "choice": 1,
+          "height": 201,
+          "outpoint": "0xda88f64e306d6a3ad4de9652ab3c1642a93b040957d9855ed3df095b2e66ae1d:0",
+          "stake_shannons": "30000000000",
+          "status": "tie"
+        }
+      ],
+      "expected": 3,
+      "ineligible": 0,
+      "late": 0,
+      "missed": 0,
+      "missed_max_shannons": "0",
+      "missed_min_shannons": "0",
+      "open_tx": "0x942ca4329c0a8df5524a15d1714d48029ebb30e743b27f21df7d4bcf35530218",
+      "operator": "0xb27408f3eeebaefe98afc117c61d8ccd66cf333db0a39261ab9a1182c4ee694e",
+      "other_excess": 0,
+      "period": 2,
+      "pool": "0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b",
+      "rate_percent": 0.0,
+      "seal_tx": "0x96b108b856121fa65ca96d7d9124cd5e92fa3956bdc7be9e4342222513d1a9a5",
+      "status": "sealed",
+      "target": 840002,
+      "tie_excess": 2
+    },
+    {
+      "collected": 0,
+      "eligible": 1,
+      "evidence": [
+        {
+          "choice": 0,
+          "height": 301,
+          "outpoint": "0xc6fd35224293377d90f393a934a93e57db55605f58200385f3fe0b0605b5a5e4:0",
+          "stake_shannons": "30000000000",
+          "status": "not_sealed"
+        }
+      ],
+      "expected": 1,
+      "ineligible": 0,
+      "late": 0,
+      "missed": null,
+      "missed_max_shannons": null,
+      "missed_min_shannons": null,
+      "open_tx": "0xfb96cae023f863f8be9d9c306a6a65d00bcf380027caa980008b7463e0af3ce5",
+      "operator": "0xb27408f3eeebaefe98afc117c61d8ccd66cf333db0a39261ab9a1182c4ee694e",
+      "other_excess": null,
+      "period": 3,
+      "pool": "0x266f8c3d05d78c0e3ed00c744b7967128f22499c2c24cc73a439bf54ac362e0b",
+      "rate_percent": null,
+      "seal_tx": null,
+      "status": "unsealed",
+      "target": 840003,
+      "tie_excess": null
+    }
+  ],
+  "pools": [
+    "0x7e08b3e34252a57e983d1bd0921c14a3ba502a2ae7c6c12bdb2304769e360769"
+  ],
+  "sample": true,
+  "schema": 1,
+  "summary": {
+    "expected": 8,
+    "late": 1,
+    "missed": 1,
+    "missed_max_shannons": "60000000000",
+    "missed_min_shannons": "60000000000",
+    "pending": 0,
+    "rate_percent": 12.5,
+    "sealed": 2,
+    "tie_excess": 2,
+    "unsealed": 1
+  }
+}
