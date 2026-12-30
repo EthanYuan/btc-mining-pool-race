@@ -80,3 +80,4 @@ Run `make setup` once and `make check` offline.
 | Place and replay a simulated bet in Playground | `make check` |
 | Render pool standings, round evidence and observer notices | `make check` |
 | Show stake checks, personal bets and player rankings | `make check` |
+| Switch between live rounds and replay controls | `make check` |
