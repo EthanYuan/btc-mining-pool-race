@@ -98,6 +98,8 @@ fn r73_cutoff_ties_bound_the_amount_without_naming_a_loser() {
     assert_eq!(a["missed"], 2);
     assert_eq!(a["missed_min_shannons"], "90000000000");
     assert_eq!(a["missed_max_shannons"], "150000000000");
+    let page = render(&r).unwrap();
+    assert!(page.contains("900–1500 CKB") && page.contains("无法确定具体是哪一笔"));
     assert_eq!(
         a["evidence"]
             .as_array()
@@ -158,4 +160,77 @@ fn require_a_complete_opening_when_there_are_bets() {
     let bet = s["events"][1].clone();
     s["events"] = json!([bet]);
     assert!(summarize(&s).is_err());
+}
+
+#[test]
+fn r135_report_connects_the_rate_to_individual_receipts_offline() {
+    let r = summarize(&snapshot()).unwrap();
+    let page = render(&r).unwrap();
+    assert!(page.contains("8 笔应入池") && page.contains("漏了 1 笔"));
+    assert!(page.contains("600 CKB") && page.contains("模拟示例"));
+    assert!(page.contains("lang=\"en\"") && page.contains("Omission rate"));
+    assert!(page.contains("href=\"report.json\"") && page.contains("href=\"evidence.json\""));
+    assert!(page.contains("default-src 'none'") && !page.contains("<script"));
+    assert!(page.contains("href=\"#round-1\""));
+    for row in r["periods"].as_array().unwrap() {
+        for bet in row["evidence"].as_array().unwrap() {
+            assert!(page.contains(bet["outpoint"].as_str().unwrap()));
+        }
+    }
+}
+
+#[test]
+fn r76_no_sample_is_distinct_from_zero_omissions() {
+    let mut s = snapshot();
+    s["events"] = json!([]);
+    s["sample"] = json!(false);
+    let page = render(&summarize(&s).unwrap()).unwrap();
+    assert!(page.contains("暂无数据") && page.contains("No data"));
+    assert!(!page.contains("0.00%") && !page.contains("模拟示例"));
+    assert!(!page.contains("href=\"#round-1\"") && !page.contains("0 CKB"));
+}
+
+#[test]
+fn r68_r76_rounds_show_separate_outcomes_and_opening_references() {
+    let mut s = snapshot();
+    let page = render(&summarize(&s).unwrap()).unwrap();
+    assert!(page.contains("同一块") && page.contains("名额") && page.contains("到期未封盘"));
+    assert!(page.contains("未发现漏单") && page.contains("不计入漏单率"));
+    s["median_ms"] = json!(31_000_000);
+    let r = summarize(&s).unwrap();
+    let page = render(&r).unwrap();
+    assert!(page.contains("进行中") && page.contains("未到封盘期限"));
+    for round in r["periods"].as_array().unwrap() {
+        assert!(page.contains(round["open_tx"].as_str().unwrap()));
+    }
+}
+
+#[test]
+fn r71_r73_omission_list_collects_every_affected_round_only() {
+    let mut r = summarize(&snapshot()).unwrap();
+    let mut extra = r["periods"][0].clone();
+    extra["period"] = json!(4);
+    r["periods"].as_array_mut().unwrap().push(extra);
+    let page = render(&r).unwrap();
+    let modal = page
+        .split_once("<aside id=\"omissions\"")
+        .unwrap()
+        .1
+        .split_once("</aside>")
+        .unwrap()
+        .0;
+    assert!(modal.contains("第 1 期") && modal.contains("第 4 期"));
+    assert!(!modal.contains("第 2 期") && !modal.contains("第 3 期"));
+    assert!(modal.contains("CKB #103") && modal.contains("600 CKB"));
+    assert!(!modal.contains(r["periods"][0]["evidence"][0]["outpoint"].as_str().unwrap()));
+}
+
+#[test]
+fn r135_large_reports_keep_small_nonzero_omissions_visible() {
+    let mut r = summarize(&snapshot()).unwrap();
+    r["summary"]["expected"] = json!(100_000);
+    r["summary"]["rate_percent"] = json!(0.001);
+    let page = render(&r).unwrap();
+    assert!(page.contains("&lt;0.01%") && page.contains("width:0.001%"));
+    assert!(!page.contains("class=\"chain\""));
 }

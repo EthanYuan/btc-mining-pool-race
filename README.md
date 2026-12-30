@@ -61,3 +61,4 @@ Run `make setup` once and `make check` offline.
 | Open a timed refund window and accept a late valid proof | `make check` |
 | Measure a full roster for all four round exits in CKB-VM | `make check` |
 | Check whether a confirmed bet was omitted from the roster | `make check` |
+| Show the evidence behind each admission decision | `make check` |
