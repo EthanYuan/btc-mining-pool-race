@@ -74,3 +74,4 @@ Run `make setup` once and `make check` offline.
 | Recover the opening and verify canonical chain data before signing | `make check` |
 | Select the next safe action for each independent pool | `make check` |
 | Run the operator from verified network and pool settings | `make check` |
+| Read the selected network through a pinned player feed | `make check` |
