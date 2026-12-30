@@ -47,6 +47,7 @@ enum Error {
     Since,
     OtherRound,
     Bet,
+    Proof,
     ForeignTypedInput = 41,
     MissingAuthorization = 42,
     WrongOutputLock = 43,

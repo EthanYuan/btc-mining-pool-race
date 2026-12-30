@@ -440,3 +440,25 @@ fn seal_only_after_the_deadline() {
         assert!(run("seal", f).is_err(), "{f}");
     }
 }
+#[test]
+fn proof_bound_results() {
+    let a = "settle";
+    for f in ["ok", "carry", "miss"] {
+        let r = run(a, f);
+        assert!(r.is_ok(), "{a}: {f} {r:?}");
+    }
+    for f in [
+        "proof",
+        "instance",
+        "binding",
+        "late-seal",
+        "height",
+        "depth",
+        "payment",
+        "recipient",
+        "history",
+        "loss",
+    ] {
+        assert!(run(a, f).is_err(), "{a}: {f}");
+    }
+}

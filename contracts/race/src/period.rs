@@ -3,14 +3,30 @@
 use crate::{bet, config, optional, wire::*, Error, Result};
 use alloc::vec::Vec;
 use btc_ckb_cell_rules::{check_plain_output, require_input_lock};
+use btc_ckb_commit::{digest, has_matching_output, CellReference, Purpose};
+use btc_ckb_spv::Client;
 use ckb_std::{
-    ckb_constants::Source::{GroupInput as IN, Output as OUT},
+    ckb_constants::Source::{self, GroupInput as IN, Output as OUT},
     ckb_types::prelude::*,
     high_level::*,
 };
 use molecule::prelude::{Entity, Reader};
+use race_judge::{
+    settlement::{self, Bet},
+    PoolMap as Options,
+};
 const OPEN: u8 = 0;
 const SEALED: u8 = 1;
+const READY: u8 = 3;
+
+fn reference() -> Result<SealRef> {
+    let point = load_input_out_point(0, IN)?;
+    let hash = ckb_hash::blake2b_256(load_header(0, IN)?.as_slice());
+    Ok(SealRef::new_builder()
+        .out_point(point)
+        .block_hash(hash.pack())
+        .build())
+}
 fn floor(amount: u64, index: usize) -> Result<()> {
     if load_cell_capacity(index, OUT)? < amount {
         return Err(Error::Capacity);
@@ -50,6 +66,18 @@ pub fn validate(a: &RoundData, b: &RoundData, pos: usize, more: bool) -> Result<
             let expected = a.clone().as_builder().phase(b.phase()).build();
             same(expected.as_slice(), b.as_slice())?;
             floor(available, pos)
+        }
+        (SEALED, READY) => {
+            let data = load_witness_args(0, IN)?
+                .input_type()
+                .to_opt()
+                .ok_or(Error::Proof)?
+                .raw_data();
+            let winner = match data.as_ref() {
+                [1, 0, 0, 0, raw @ ..] => outcome(a, raw)?,
+                _ => return Err(Error::Proof),
+            };
+            finish(a, b, pos, available, winner)
         }
         _ => Err(Error::Shape),
     }
@@ -153,4 +181,102 @@ fn collect(a: &RoundData, b: &RoundData, pos: usize) -> Result<()> {
         capacity = capacity.checked_sub(stake).ok_or(Error::Capacity)?;
     }
     floor(capacity, pos)
+}
+
+fn outcome(a: &RoundData, raw: &[u8]) -> Result<Option<u8>> {
+    let w = SettlementReader::from_slice(raw).map_err(|_| Error::Proof)?;
+    let cfg = a.config();
+    let map = w.pool_map().as_slice();
+    same(ckb_hash::blake2b_256(map), cfg.pool_map_hash().as_slice())?;
+    let options = Options::parse(map, cfg.pool_count().into()).map_err(|_| Error::Map)?;
+    let r = if u8::from(a.phase()) == SEALED {
+        reference()?
+    } else {
+        a.seal_ref().to_opt().ok_or(Error::Proof)?
+    };
+    let cell = CellReference {
+        tx_hash: r.out_point().tx_hash().unpack(),
+        output_index: r.out_point().index().unpack(),
+        creation_block_hash: r.block_hash().unpack(),
+    };
+    let expected = cfg.spv_type_hash().unpack();
+    let mut i = 0;
+    let client = loop {
+        let ty = optional(load_cell_type_hash(i, Source::CellDep))?.ok_or(Error::Proof)?;
+        if ty == Some(expected) {
+            break Client::load(i, &expected).map_err(|_| Error::Proof)?;
+        }
+        i += 1;
+    };
+    let seal = client
+        .verify(w.seal_tx().raw_data(), w.seal_proof().raw_data(), 0)
+        .map_err(|_| Error::Proof)?;
+    let h: u32 = cfg.target_height().unpack();
+    if seal
+        .height
+        .checked_add(u32::from(u8::from(cfg.lead_blocks())))
+        .is_none_or(|end| end > h)
+        || !has_matching_output(&seal.transaction, &digest(&cell, Purpose::Seal))
+    {
+        return Err(Error::Proof);
+    }
+    let btc = w.target().coinbase().raw_data();
+    let coin = client
+        .verify(
+            btc,
+            w.target().proof().raw_data(),
+            u8::from(cfg.result_depth()).into(),
+        )
+        .map_err(|_| Error::Proof)?;
+    if coin.tx_index != 0 {
+        return Err(Error::Proof);
+    }
+    options
+        .at_height(h, coin.height, btc)
+        .map_err(|_| Error::Proof)
+}
+fn finish(
+    a: &RoundData,
+    b: &RoundData,
+    pos: usize,
+    mut reserve: u64,
+    winner: Option<u8>,
+) -> Result<()> {
+    let roster = a.bets();
+    let bets = roster
+        .clone()
+        .into_iter()
+        .map(|e| Bet {
+            choice: e.nums().choice().into(),
+            stake: e.nums().stake().unpack(),
+        })
+        .collect::<Vec<_>>();
+    let d = settlement::settle(
+        a.carry().unpack(),
+        &bets,
+        winner,
+        config::uint16(a.config().rake_bps()),
+    )
+    .ok_or(Error::Capacity)?;
+    if pos != d.payouts.len()
+        || d.carry != b.carry().unpack()
+        || !b.bets().is_empty()
+        || b.seal_ref().to_opt().is_some()
+        || b.opened_at().as_slice() != [0; 8]
+    {
+        return Err(Error::Shape);
+    }
+    for (out, (index, amount)) in d.payouts.into_iter().enumerate() {
+        let entry = roster.get(index).ok_or(Error::Bet)?;
+        check_plain_output(
+            out,
+            &ckb_hash::blake2b_256(entry.payout_lock().as_slice()),
+            amount,
+        )?;
+        reserve = reserve.checked_sub(amount).ok_or(Error::Capacity)?;
+    }
+    let needed = load_cell_occupied_capacity(pos, OUT)?
+        .checked_add(d.carry)
+        .ok_or(Error::Capacity)?;
+    floor(reserve.max(needed), pos)
 }
