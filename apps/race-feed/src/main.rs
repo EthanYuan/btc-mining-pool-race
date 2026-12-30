@@ -1,6 +1,10 @@
 use anyhow::{ensure, Result};
 use serde_json::{json, Value};
 pub mod cache;
+pub mod chain;
+#[cfg(test)]
+mod chain_tests;
+pub mod decode;
 pub mod model;
 #[cfg(test)]
 mod tests;

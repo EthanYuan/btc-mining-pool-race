@@ -1,0 +1,383 @@
+{
+  "requests": {
+    "/v1/bets?lockHash=0x740eca85088df0734fd6ea8ba984663631665c57f745f77386c6dbe662ba93f6": {
+      "at": {
+        "hash": "0x000000000000000000000000000000000000000000000000000000000000042e",
+        "height": 70,
+        "medianMs": 52000,
+        "timeMs": 70000
+      },
+      "checkedAt": 70,
+      "items": [
+        {
+          "born": 62,
+          "changedAtHeight": null,
+          "choice": 0,
+          "lockHash": "0x740eca85088df0734fd6ea8ba984663631665c57f745f77386c6dbe662ba93f6",
+          "outpoint": "0x0000000000000000000000000000000000000000000000000000000000000035:0",
+          "outputIndex": null,
+          "paid": null,
+          "payoutLock": "0x49000000100000003000000031000000000000000000000000000000000000000000000000000000000000000000000801140000000303030303030303030303030303030303030303",
+          "period": "1",
+          "pool": "0x0000000000000000000000000000000000000000000000000000000000000009",
+          "reason": null,
+          "refundAfter": 2200,
+          "stake": "30000000001",
+          "state": "queued",
+          "timeMs": 62000,
+          "transaction": null
+        },
+        {
+          "born": 42,
+          "changedAtHeight": 60,
+          "choice": 0,
+          "lockHash": "0x740eca85088df0734fd6ea8ba984663631665c57f745f77386c6dbe662ba93f6",
+          "outpoint": "0x0000000000000000000000000000000000000000000000000000000000000033:0",
+          "outputIndex": null,
+          "paid": null,
+          "payoutLock": "0x49000000100000003000000031000000000000000000000000000000000000000000000000000000000000000000000801140000000303030303030303030303030303030303030303",
+          "period": "1",
+          "pool": "0x0000000000000000000000000000000000000000000000000000000000000009",
+          "reason": null,
+          "refundAfter": 2200,
+          "stake": "30000000001",
+          "state": "included",
+          "timeMs": 42000,
+          "transaction": "0x0000000000000000000000000000000000000000000000000000000000000034"
+        }
+      ],
+      "nextCursor": null,
+      "readOnly": true,
+      "status": "ready"
+    },
+    "/v1/round?pool=0x0000000000000000000000000000000000000000000000000000000000000009&period=1": {
+      "at": {
+        "hash": "0x000000000000000000000000000000000000000000000000000000000000042e",
+        "height": 70,
+        "medianMs": 52000,
+        "timeMs": 70000
+      },
+      "checkedAt": 70,
+      "readOnly": true,
+      "round": {
+        "account": null,
+        "carry": "0",
+        "count": 1,
+        "fresh": "30000000001",
+        "groups": [
+          {
+            "id": "0xdeb59fac6f266a15d6eb67afe3d81b489dbfc686c9db67690dbea115b32144d7",
+            "members": [
+              {
+                "script": "0x51"
+              }
+            ],
+            "name": "pool",
+            "tags": []
+          },
+          {
+            "id": "0x71b70dc6d0aa3f633c9135f2a9ba83beb3c770c70ad5ab4609d86dbb9d7636a8",
+            "members": [
+              {
+                "script": "0x52"
+              }
+            ],
+            "name": "pool",
+            "tags": []
+          }
+        ],
+        "height": 840000,
+        "mappingBytes": "0x5e0000000c000000350000002900000010000000180000001c00000004000000706f6f6c040000000d0000000800000001000000512900000010000000180000001c00000004000000706f6f6c040000000d000000080000000100000052",
+        "mappingHash": "0xed797e350767eeb89d7f3651c36acbf6d2a3db96b75f88e11e07495d384f43b3",
+        "observerIdentity": {
+          "genesis": "0x00000000000000000000000000000000000000000000000000000000000003e8",
+          "operator": "0x740eca85088df0734fd6ea8ba984663631665c57f745f77386c6dbe662ba93f6"
+        },
+        "openingHeight": 41,
+        "openingRef": "0x0000000000000000000000000000000000000000000000000000000000000032:0",
+        "opens": 41,
+        "operatorLock": "0x49000000100000003000000031000000000000000000000000000000000000000000000000000000000000000000000801140000000303030303030303030303030303030303030303",
+        "outcome": "waiting",
+        "period": "1",
+        "phase": "open",
+        "pool": "0x0000000000000000000000000000000000000000000000000000000000000009",
+        "remainingCarry": "0",
+        "review": "unknown",
+        "roster": [
+          "0x0000000000000000000000000000000000000000000000000000000000000033:0"
+        ],
+        "roundRef": "0x0000000000000000000000000000000000000000000000000000000000000034:0",
+        "stakes": [
+          "30000000001",
+          "0"
+        ],
+        "terms": {
+          "betDeadline": 1000,
+          "currentSpv": true,
+          "leadBlocks": 6,
+          "maxBets": 2,
+          "minStake": "30000000000",
+          "poolCount": 2,
+          "rakeBps": 200,
+          "refundWait": 7200,
+          "resultDeadline": 10000,
+          "resultDepth": 5,
+          "sealDeadline": 2200,
+          "spvTypeHash": "0x000000000000000000000000000000000000000000000000000000000000000b"
+        },
+        "termsHash": "0x5c0f49fc4ff179d2fe0ef16f1f0a3ad2d9f873aa69d10f401b516bca3b1cd5d1",
+        "updatedBlock": "0x0000000000000000000000000000000000000000000000000000000000000424",
+        "updatedHeight": 60
+      },
+      "status": "ready"
+    },
+    "/v1/snapshot": {
+      "account": null,
+      "bitcoin": {
+        "block": {
+          "hash": "0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5",
+          "height": 840000,
+          "outputs": [
+            {
+              "sats": "4075061499",
+              "script": "0x76a914536ffa992491508dca0354e52f32a3a7a679a53a88ac"
+            },
+            {
+              "sats": "0",
+              "script": "0x6a2952534b424c4f434b3a52e15efafb3e2cf6dc2fc0e6bde5cb1d7d2143f1e089bd874e6b7913005fb2a0"
+            },
+            {
+              "sats": "0",
+              "script": "0x6a24aa21a9ed88601d3d03ccce017fe2131c4c95a7292e4372983148e62996bb5e2de0e4d1d8"
+            }
+          ],
+          "provisional": true,
+          "raw": "0x01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff600340d10c192f5669614254432f4d696e65642062792062757a7a3132302f2cfabe6d6d144b553283a6e1a150c9989428c0695e3a1bef7d482ed1f829bbe25897fd37dc10000000000000001058a4c9000cc3a31889b38ae08249000000000000ffffffff03fb80e4f2000000001976a914536ffa992491508dca0354e52f32a3a7a679a53a88ac00000000000000002b6a2952534b424c4f434b3a52e15efafb3e2cf6dc2fc0e6bde5cb1d7d2143f1e089bd874e6b7913005fb2a00000000000000000266a24aa21a9ed88601d3d03ccce017fe2131c4c95a7292e4372983148e62996bb5e2de0e4d1d800000000",
+          "total": "4075061499",
+          "tx": "a0db149ace545beabbd87a8d6b20ffd6aa3b5a50e58add49a3d435f898c272cf"
+        },
+        "checkedAt": 70,
+        "status": "ready"
+      },
+      "bitcoinGenesis": "0101010101010101010101010101010101010101010101010101010101010101",
+      "checkedAt": 70,
+      "ckb": {
+        "hash": "0x000000000000000000000000000000000000000000000000000000000000042e",
+        "height": 70,
+        "medianMs": 52000,
+        "timeMs": 70000
+      },
+      "confirmations": 24,
+      "deployment": {
+        "codeHash": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "fromBlock": 41,
+        "hashType": "data2",
+        "pools": [
+          "0x0000000000000000000000000000000000000000000000000000000000000009"
+        ],
+        "spvTypeHash": "0x000000000000000000000000000000000000000000000000000000000000000b"
+      },
+      "genesis": "0x00000000000000000000000000000000000000000000000000000000000003e8",
+      "lobby": [
+        {
+          "account": null,
+          "carry": "0",
+          "count": 1,
+          "fresh": "30000000001",
+          "groups": [
+            {
+              "id": "0xdeb59fac6f266a15d6eb67afe3d81b489dbfc686c9db67690dbea115b32144d7",
+              "members": [
+                {
+                  "script": "0x51"
+                }
+              ],
+              "name": "pool",
+              "tags": []
+            },
+            {
+              "id": "0x71b70dc6d0aa3f633c9135f2a9ba83beb3c770c70ad5ab4609d86dbb9d7636a8",
+              "members": [
+                {
+                  "script": "0x52"
+                }
+              ],
+              "name": "pool",
+              "tags": []
+            }
+          ],
+          "height": 840000,
+          "mappingBytes": "0x5e0000000c000000350000002900000010000000180000001c00000004000000706f6f6c040000000d0000000800000001000000512900000010000000180000001c00000004000000706f6f6c040000000d000000080000000100000052",
+          "mappingHash": "0xed797e350767eeb89d7f3651c36acbf6d2a3db96b75f88e11e07495d384f43b3",
+          "observerIdentity": {
+            "genesis": "0x00000000000000000000000000000000000000000000000000000000000003e8",
+            "operator": "0x740eca85088df0734fd6ea8ba984663631665c57f745f77386c6dbe662ba93f6"
+          },
+          "openingConfirmations": 30,
+          "openingConfirmed": true,
+          "openingHeight": 41,
+          "openingRef": "0x0000000000000000000000000000000000000000000000000000000000000032:0",
+          "opens": 41,
+          "operatorLock": "0x49000000100000003000000031000000000000000000000000000000000000000000000000000000000000000000000801140000000303030303030303030303030303030303030303",
+          "outcome": "waiting",
+          "period": "1",
+          "phase": "open",
+          "pool": "0x0000000000000000000000000000000000000000000000000000000000000009",
+          "remainingCarry": "0",
+          "review": "unknown",
+          "roundRef": "0x0000000000000000000000000000000000000000000000000000000000000034:0",
+          "stakes": [
+            "30000000001",
+            "0"
+          ],
+          "terms": {
+            "betDeadline": 1000,
+            "currentSpv": true,
+            "leadBlocks": 6,
+            "maxBets": 2,
+            "minStake": "30000000000",
+            "poolCount": 2,
+            "rakeBps": 200,
+            "refundWait": 7200,
+            "resultDeadline": 10000,
+            "resultDepth": 5,
+            "sealDeadline": 2200,
+            "spvTypeHash": "0x000000000000000000000000000000000000000000000000000000000000000b"
+          },
+          "termsHash": "0x5c0f49fc4ff179d2fe0ef16f1f0a3ad2d9f873aa69d10f401b516bca3b1cd5d1",
+          "updatedBlock": "0x0000000000000000000000000000000000000000000000000000000000000424",
+          "updatedHeight": 60
+        }
+      ],
+      "network": "test",
+      "now": 70,
+      "readOnly": true,
+      "rounds": {
+        "at": {
+          "hash": "0x000000000000000000000000000000000000000000000000000000000000042e",
+          "height": 70,
+          "medianMs": 52000,
+          "timeMs": 70000
+        },
+        "items": [
+          {
+            "account": null,
+            "carry": "0",
+            "count": 1,
+            "fresh": "30000000001",
+            "groups": [
+              {
+                "id": "0xdeb59fac6f266a15d6eb67afe3d81b489dbfc686c9db67690dbea115b32144d7",
+                "members": [
+                  {
+                    "script": "0x51"
+                  }
+                ],
+                "name": "pool",
+                "tags": []
+              },
+              {
+                "id": "0x71b70dc6d0aa3f633c9135f2a9ba83beb3c770c70ad5ab4609d86dbb9d7636a8",
+                "members": [
+                  {
+                    "script": "0x52"
+                  }
+                ],
+                "name": "pool",
+                "tags": []
+              }
+            ],
+            "height": 840000,
+            "mappingBytes": "0x5e0000000c000000350000002900000010000000180000001c00000004000000706f6f6c040000000d0000000800000001000000512900000010000000180000001c00000004000000706f6f6c040000000d000000080000000100000052",
+            "mappingHash": "0xed797e350767eeb89d7f3651c36acbf6d2a3db96b75f88e11e07495d384f43b3",
+            "observerIdentity": {
+              "genesis": "0x00000000000000000000000000000000000000000000000000000000000003e8",
+              "operator": "0x740eca85088df0734fd6ea8ba984663631665c57f745f77386c6dbe662ba93f6"
+            },
+            "openingConfirmations": 30,
+            "openingConfirmed": true,
+            "openingHeight": 41,
+            "openingRef": "0x0000000000000000000000000000000000000000000000000000000000000032:0",
+            "opens": 41,
+            "operatorLock": "0x49000000100000003000000031000000000000000000000000000000000000000000000000000000000000000000000801140000000303030303030303030303030303030303030303",
+            "outcome": "waiting",
+            "period": "1",
+            "phase": "open",
+            "pool": "0x0000000000000000000000000000000000000000000000000000000000000009",
+            "remainingCarry": "0",
+            "review": "unknown",
+            "roundRef": "0x0000000000000000000000000000000000000000000000000000000000000034:0",
+            "stakes": [
+              "30000000001",
+              "0"
+            ],
+            "terms": {
+              "betDeadline": 1000,
+              "currentSpv": true,
+              "leadBlocks": 6,
+              "maxBets": 2,
+              "minStake": "30000000000",
+              "poolCount": 2,
+              "rakeBps": 200,
+              "refundWait": 7200,
+              "resultDeadline": 10000,
+              "resultDepth": 5,
+              "sealDeadline": 2200,
+              "spvTypeHash": "0x000000000000000000000000000000000000000000000000000000000000000b"
+            },
+            "termsHash": "0x5c0f49fc4ff179d2fe0ef16f1f0a3ad2d9f873aa69d10f401b516bca3b1cd5d1",
+            "updatedBlock": "0x0000000000000000000000000000000000000000000000000000000000000424",
+            "updatedHeight": 60
+          }
+        ],
+        "nextCursor": null
+      },
+      "status": "ready"
+    },
+    "/v1/target?pool=0x0000000000000000000000000000000000000000000000000000000000000009&period=1": {
+      "at": {
+        "hash": "0x000000000000000000000000000000000000000000000000000000000000042e",
+        "height": 70,
+        "medianMs": 52000,
+        "timeMs": 70000
+      },
+      "checkedAt": 70,
+      "depth": 0,
+      "height": 840000,
+      "readOnly": true,
+      "status": "ready",
+      "target": {
+        "groupSats": [
+          "0",
+          "0"
+        ],
+        "hash": "0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5",
+        "height": 840000,
+        "hit": null,
+        "outputs": [
+          {
+            "group": null,
+            "sats": "4075061499",
+            "script": "0x76a914536ffa992491508dca0354e52f32a3a7a679a53a88ac"
+          },
+          {
+            "group": null,
+            "sats": "0",
+            "script": "0x6a2952534b424c4f434b3a52e15efafb3e2cf6dc2fc0e6bde5cb1d7d2143f1e089bd874e6b7913005fb2a0"
+          },
+          {
+            "group": null,
+            "sats": "0",
+            "script": "0x6a24aa21a9ed88601d3d03ccce017fe2131c4c95a7292e4372983148e62996bb5e2de0e4d1d8"
+          }
+        ],
+        "proofStatus": "unverified",
+        "provisional": true,
+        "raw": "0x01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff600340d10c192f5669614254432f4d696e65642062792062757a7a3132302f2cfabe6d6d144b553283a6e1a150c9989428c0695e3a1bef7d482ed1f829bbe25897fd37dc10000000000000001058a4c9000cc3a31889b38ae08249000000000000ffffffff03fb80e4f2000000001976a914536ffa992491508dca0354e52f32a3a7a679a53a88ac00000000000000002b6a2952534b424c4f434b3a52e15efafb3e2cf6dc2fc0e6bde5cb1d7d2143f1e089bd874e6b7913005fb2a00000000000000000266a24aa21a9ed88601d3d03ccce017fe2131c4c95a7292e4372983148e62996bb5e2de0e4d1d800000000",
+        "total": "4075061499",
+        "tx": "a0db149ace545beabbd87a8d6b20ffd6aa3b5a50e58add49a3d435f898c272cf"
+      }
+    }
+  },
+  "synthetic": true
+}

@@ -63,3 +63,4 @@ Run `make setup` once and `make check` offline.
 | Check whether a confirmed bet was omitted from the roster | `make check` |
 | Show the evidence behind each admission decision | `make check` |
 | Index player history and reversible checkpoints in SQLite | `make check` |
+| Follow canonical CKB rounds through restarts and forks | `make check` |
