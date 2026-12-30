@@ -162,6 +162,92 @@ test("integer settlement preserves prior prizes, pays rounding dust in order and
     2003n * S,
   );
 });
+test("canonical round reads reject spent cells, forged outputs and block replacements", async () => {
+  const tx = r.open(deployment, config, map, funding, 10n * S);
+  const api = {
+    getTransactionNoCache: async () => ({
+      transaction: tx,
+      status: "committed",
+      blockHash: h(8),
+      blockNumber: 8n,
+    }),
+    getHeaderByNumberNoCache: async () => ({
+      number: 8n,
+      hash: h(8),
+      timestamp: 123n,
+    }),
+    getCellLiveNoCache: async () => round,
+  };
+  assert.deepEqual((await r.loadBorn(api, round.outPoint)).cell, round);
+  for (const bad of [
+    { getCellLiveNoCache: async () => undefined },
+    { getCellLiveNoCache: async () => bet(1) },
+    { getHeaderByNumberNoCache: async () => ({ hash: h(1) }) },
+    {
+      getTransactionNoCache: async () => ({
+        transaction: tx,
+        status: "pending",
+      }),
+    },
+  ])
+    await assert.rejects(r.loadBorn({ ...api, ...bad }, round.outPoint));
+  await assert.rejects(r.loadBorn(api, { txHash: h(99), index: 0 }));
+});
+test("refuse unconfigured profiles, wrong chains and an altered signed transaction", async () => {
+  const m = {
+    network: "Testnet4",
+    deployment,
+    ckbGenesis: h(1),
+    bitcoinGenesis: h(2).slice(2),
+  };
+  const api = { getHeaderByNumberNoCache: async () => ({ hash: h(1) }) };
+  const source = { hash: async () => m.bitcoinGenesis };
+  assert.equal(await r.verifyNetwork(m, api, source), deployment);
+  for (const fault of [
+    { network: "Mainnet" },
+    { deployment: null },
+    { ckbGenesis: h(7) },
+    { bitcoinGenesis: "bad" },
+  ])
+    await assert.rejects(r.verifyNetwork({ ...m, ...fault }, api, source));
+  const tx = r.refundBet(deployment, bet(7));
+  const invalid = tx.clone();
+  invalid.outputs[0].capacity--;
+  assert.throws(() => r.checkSigned(tx, invalid), /changed/);
+  const ok = tx.clone();
+  ok.setWitness(0, "0x00");
+  assert.doesNotThrow(() => r.checkSigned(tx, ok));
+});
+test("backtrack from a collected round to the opening without the player feed", async () => {
+  const a = r.open(deployment, config, map, funding, 10n * S);
+  const collected = r.collect(
+    deployment,
+    block(round, 10),
+    [block(bet(7), 11)],
+    funding,
+  );
+  const current = asCell(collected);
+  const chain = async (point) =>
+    point.txHash === a.hash()
+      ? { ...block(round, 10), tx: a }
+      : { ...block(current, 12), tx: collected };
+  const trace = await r.recoverOpening(deployment, current.outPoint, chain);
+  assert.deepEqual(trace.map, map);
+  assert.equal(trace.opening.height, 10n);
+  assert.equal(trace.current.height, 12n);
+  const bad = a.clone();
+  bad.setWitnessArgs(0, { outputType: "0x0000000000" });
+  await assert.rejects(
+    r.recoverOpening(deployment, current.outPoint, async (p) =>
+      p.txHash === a.hash() ? { ...block(round, 10), tx: bad } : chain(p),
+    ),
+  );
+  await assert.rejects(
+    r.recoverOpening(deployment, current.outPoint, async () =>
+      chain(current.outPoint),
+    ),
+  );
+});
 test("collection includes earlier admissible bets before later ones and never displaces a tie", () => {
   const full = asCell(
     r.collect(
@@ -179,4 +265,19 @@ test("collection includes earlier admissible bets before later ones and never di
     r.admit(deployment, block(full, 15), [block(bet(3), 13)]).length,
     0,
   );
+});
+test("Esplora uses browser fetch without rebinding the receiver", async () => {
+  const old = globalThis.fetch;
+  try {
+    globalThis.fetch = async function () {
+      assert.equal(this, undefined);
+      return new Response("101");
+    };
+    assert.equal(
+      await new r.BitcoinSource("https://test.invalid").height(),
+      101,
+    );
+  } finally {
+    globalThis.fetch = old;
+  }
 });
