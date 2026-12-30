@@ -433,3 +433,10 @@ fn collect_by_header_and_refund_displaced_stakes() {
         assert!(run("evict", f).is_err(), "{f}");
     }
 }
+#[test]
+fn seal_only_after_the_deadline() {
+    assert!(run("seal", "ok").is_ok());
+    for f in ["early", "period", "history", "loss", "roster"] {
+        assert!(run("seal", f).is_err(), "{f}");
+    }
+}

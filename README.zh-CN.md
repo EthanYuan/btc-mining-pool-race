@@ -56,3 +56,4 @@
 | 退还未入池的注单 | `make check` |
 | 识别矿池并计算派彩 | `make check` |
 | 按区块高度入池并偿还被挤出的注单 | `make check` |
+| 按期封盘并冻结名单 | `make check` |

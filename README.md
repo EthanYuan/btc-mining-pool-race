@@ -56,3 +56,4 @@ Run `make setup` once and `make check` offline.
 | Return an uncollected bet to its recorded payout lock | `make check` |
 | Classify Bitcoin coinbase tags and calculate exact payouts | `make check` |
 | Collect eligible bets and refund displaced entries | `make check` |
+| Seal a nonempty roster at its configured deadline | `make check` |
