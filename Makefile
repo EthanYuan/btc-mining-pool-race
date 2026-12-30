@@ -10,6 +10,8 @@ check:
 	python3 scripts/contracts.py --lint
 	RACE_VM_CASES="$(CURDIR)/build/vm-cases" RACE_CONTRACT_ELF="$$(realpath -- "$(BUILD_DIR)/$(TARGET)/release/mining-pool-race")" cargo test --locked --offline --workspace
 	$(MAKE) -C tools/omission-report check
+	node tools/race-operator/setup.mjs
+	node --test tools/race-operator/*.test.mjs tools/race-npc/*.test.mjs
 	npm test --prefix race-sdk
 	node race-sdk/vm-check.mjs build/vm-cases
 	$(MAKE) -C apps/web check
@@ -20,6 +22,7 @@ check:
 e2e:
 	mkdir -p build
 	cargo run --release --locked --offline -p race-feed -- once config/feed.example.json build/chain-only.sqlite
+	cargo run --release --locked --offline -p race-feed -- once config/feed.testnet3.example.json build/chain-only-testnet3.sqlite
 
 .PHONY: setup setup-js preflight
 setup-js:
@@ -37,7 +40,10 @@ setup: setup-js
 .PHONY: check-config
 check-config:
 	cargo run --locked --offline -p race-feed -- check-config config/feed.example.json
+	cargo run --locked --offline -p race-feed -- check-config config/feed.testnet3.example.json
 	cargo run --locked --offline -p race-feed -- check-config config/feed.mainnet.example.json
 
 preflight: check check-config
 	python3 scripts/preflight.py
+	python3 scripts/preflight.py --network testnet3
+	python3 scripts/check-testnet3-record.py

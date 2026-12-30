@@ -340,3 +340,67 @@ test("Esplora uses browser fetch without rebinding the receiver", async () => {
     globalThis.fetch = old;
   }
 });
+
+test("R-92: Testnet3 and Testnet4 share CKB but require distinct live Bitcoin genesis blocks", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const load = async (file) =>
+    JSON.parse(await readFile("../deployments/" + file + ".json", "utf8"));
+  const three = await load("testnet3"),
+    four = await load("testnet");
+  assert.equal(three.ckbGenesis, four.ckbGenesis);
+  assert.notEqual(three.bitcoinGenesis, four.bitcoinGenesis);
+  const api = {
+    getHeaderByNumberNoCache: async () => ({ hash: three.ckbGenesis }),
+  };
+  for (const [selected, other] of [
+    [three, four],
+    [four, three],
+  ]) {
+    const manifest = { ...selected, deployment };
+    const live = { hash: async () => selected.bitcoinGenesis };
+    assert.equal(await r.verifyNetwork(manifest, api, live), deployment);
+    await assert.rejects(
+      r.verifyNetwork(manifest, api, {
+        hash: async () => other.bitcoinGenesis,
+      }),
+      /genesis/,
+    );
+    await assert.rejects(r.verifyNetwork(selected, api, live), /deployment/);
+    await assert.rejects(
+      r.verifyNetwork({ ...manifest, network: "unknown" }, api, live),
+    );
+  }
+});
+
+test("R-94 | every choice survives opening, admission and payout including option 32", () => {
+  const groups = Array.from({ length: 32 }, (_, i) => ({
+    name: "0x",
+    tags: [],
+    scripts: ["0x5120" + h(i).slice(2)],
+  }));
+  const terms = {
+    ...config,
+    poolCount: groups.length,
+    poolMapHash: ccc.hashCkb(r.checkedPoolMap(groups)),
+  };
+  const open = asCell(r.open(deployment, terms, groups, funding, 10n * S));
+  const check = {
+    ...checks,
+    termsHash: ccc.hashCkb(r.configCodec.encode(terms)),
+    map: groups,
+  };
+  const ticket = (choice) =>
+    asCell(r.place(deployment, open, check, lock(7), choice, S));
+  for (let i = 0; i < groups.length; i++) {
+    const collected = asCell(
+      r.collect(deployment, block(open, 30), [block(ticket(i), 42)], funding),
+    );
+    const current = r.readRound(deployment, collected);
+    assert.equal(current.bets[0].nums.choice, i);
+    const paid = r.distribute(current, i);
+    assert.equal(paid.payouts[0].amount + paid.fee, S);
+    assert.equal(r.distribute(current, (i + 1) % 32).carry, S);
+    assert.equal(r.distribute(current, undefined).payouts[0].amount, S);
+  }
+  assert.throws(() => ticket(32));
+});

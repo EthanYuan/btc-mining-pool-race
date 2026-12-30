@@ -42,7 +42,7 @@ export function Rankings({ inspect, pick }: PickRace & { inspect: (index: number
         ))}
       </div>
       <div className="subline">
-        {network} · {demo && t.sampleTime} {time(now, t.zh)} UTC ·{' '}
+        {network} · {demo && t.sampleTime} {time(now, t.zh)} ·{' '}
         <details className="rate-help">
           <summary>
             {pools ? t.howRate : paid ? t.prizeBoard : t.userBoard}

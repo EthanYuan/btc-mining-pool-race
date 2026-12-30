@@ -27,7 +27,7 @@ export interface PlayerSnapshot {
   } | null
 }
 
-// The live feed has per-period mappings and no global event IDs or wallet.
+// Only the practice view uses the fixed player snapshot and replay controls.
 export type PlayerSource =
   | TestnetSource
   | {
@@ -37,7 +37,7 @@ export type PlayerSource =
       subscribe(listener: () => void): () => void
     }
 
-export const PlayerContext = createContext<(PlayerSnapshot & { demo: DemoControls | null }) | null>(null)
+export const PlayerContext = createContext<(PlayerSnapshot & { demo: DemoControls }) | null>(null)
 
 export function usePlayer() {
   const player = useContext(PlayerContext)

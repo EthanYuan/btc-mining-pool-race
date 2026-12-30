@@ -46,6 +46,7 @@ enum Change {
     EmptyPool,
     RepeatedScript,
     OversizeMap,
+    FullField,
     Phase,
     SealRef,
     WitnessIndex,
@@ -86,6 +87,15 @@ fn pool_map(change: Change) -> Vec<u8> {
             vec![script_b]
         }));
     }
+    if change == Change::FullField {
+        pools = (0..32)
+            .map(|i| {
+                let mut script = vec![0x51, 0x20];
+                script.extend([i; 32]);
+                rule(vec![blob(&script)])
+            })
+            .collect();
+    }
     table(&pools)
 }
 
@@ -110,6 +120,9 @@ fn round_data(operator: &Script, map: &[u8], change: Change) -> Vec<u8> {
         u16v(200),
         operator.as_slice().to_vec(),
     ];
+    if change == Change::FullField {
+        config[6] = vec![32];
+    }
     if change == Change::Boundary {
         config[2] = (u32::MAX - 5).to_le_bytes().to_vec();
     }
@@ -473,6 +486,12 @@ fn execute(open: bool, change: Change) -> Result<u64, i8> {
     let returned: u64 = cancel.output(0).unwrap().capacity().unpack();
     assert_eq!(returned, deposited);
     Ok(cycles + verify(&ctx, &cancel)?)
+}
+
+#[test]
+fn r_19_vm_accepts_32_distinct_taproot_scripts_with_two_bet_seats() {
+    assert_eq!(pool_map(Change::FullField).len(), 2_372);
+    execute(true, Change::FullField).unwrap();
 }
 
 #[test]

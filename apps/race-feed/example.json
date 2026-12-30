@@ -63,6 +63,7 @@
         "account": null,
         "carry": "0",
         "count": 1,
+        "event": 1,
         "fresh": "30000000001",
         "groups": [
           {
@@ -183,6 +184,7 @@
           "account": null,
           "carry": "0",
           "count": 1,
+          "event": 1,
           "fresh": "30000000001",
           "groups": [
             {
@@ -251,6 +253,7 @@
       ],
       "network": "test",
       "now": 70,
+      "plans": [],
       "readOnly": true,
       "rounds": {
         "at": {
@@ -264,6 +267,7 @@
             "account": null,
             "carry": "0",
             "count": 1,
+            "event": 1,
             "fresh": "30000000001",
             "groups": [
               {

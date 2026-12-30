@@ -122,3 +122,30 @@ fn section_6_1_operator_policy_shares_the_profile_but_cannot_start_a_feed() {
     }
     assert!(serde_json::from_value::<Profile>(operator).is_err());
 }
+
+#[test]
+fn r94_esplora_fallbacks_preserve_the_index_and_retry_whole_observations() -> Result<()> {
+    let (mut p, m) = inputs();
+    let old = resolve(&p, &m)?.fingerprint()?;
+    p["bitcoinFallbacks"] = json!(["https://other.example/api"]);
+    let cfg = resolve(&p, &m)?;
+    assert_eq!(old, cfg.fingerprint()?);
+    let mut seen = vec![];
+    let result = crate::bitcoin_feed::with_provider(&cfg, |endpoint| {
+        seen.push(endpoint.to_owned());
+        if endpoint == cfg.bitcoin_api {
+            anyhow::bail!("throttled")
+        }
+        Ok(17)
+    })?;
+    assert_eq!(result, 17);
+    assert_eq!(
+        seen,
+        [
+            cfg.bitcoin_api.clone(),
+            "https://other.example/api".to_owned()
+        ]
+    );
+    assert!(crate::bitcoin_feed::with_provider::<()>(&cfg, |_| anyhow::bail!("missing")).is_err());
+    Ok(())
+}

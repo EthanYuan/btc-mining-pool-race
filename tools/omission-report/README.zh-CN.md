@@ -57,3 +57,27 @@ Cargo 的离线参数只关闭依赖下载。在线读取仍会访问指定的 C
 3. 用已确认封盘各期的漏单总数除以各期 `min(合格份数, 名额上限)` 之和。分母为零时报告显示“暂无数据”，JSON 记录 `null`。同时查看进行中和到期未封盘的期数。后续分奖、累积或退款不改变这项记录。
 
 发布时将三个输出文件放在一起。节点凭据和本地部署文件留在本机。证据含公开交易字段，可能包含收款脚本。核对奖池范围、创世块、快照区块、样本量和主办方哈希。复算只能核对所给证据的计算和历史一致性，无法证明索引器返回了全部下注、报告涵盖全部奖池或主办方有意漏单。可用独立节点重建核对。主办方换用另一个 lock 后单独统计。
+
+## 运行 Testnet3 监督与费用报告
+
+在仓库根目录先执行一次 `make setup-js`，再运行以下命令。
+
+```sh
+node tools/race-operator/setup.mjs
+cargo build --release --locked --manifest-path tools/omission-report/Cargo.toml
+node tools/race-operator/publish-observer.mjs deployments/testnet3-v4/feed.testnet3.json build/observer tools/omission-report/target/release/race-omissions
+```
+
+配置文件提供网络、RPC、Bitcoin API 和有序奖池列表。任何人都可以换用自己的 CKB 节点和索引器，核对已部署脚本和奖池范围。奖池字母按监听顺序分配，跨报告核对时请使用奖池 ID 和期号。监督工具无需钱包或主办方网页接口。
+
+仅将命令输出的 `public/` 目录发布到 `/observer/testnet3/`。网页读取 `summary.json`，核对主办方、网络、奖池顺序、时间以及各期开局与结算交易。快照超过 30 分钟后网页隐藏统计数字。更新失败时保留上次完整快照。配置、缓存和 `ledger.json` 留在网站目录之外。私有账本按币种分别统计分成、仍在池内的分成、基础占用和网络费用，不含部署、充值、托管与玩家下注手续费，不能直接作为净利润。
+
+**下注提前量**从 Bet 所在区块的时间戳算到收注截止。先按高度分配整期名额，再按提前 10、5、1 分钟分组统计应入围和漏单数，刚好等于分界值归入提前时间较长的组。进行中和到期未封盘的场次不计算漏单率。每笔凭据同时显示距预定封盘、实际封盘的时间，负数表示下注更晚。
+
+**本场费用**统计链上交易消耗，可能由其他人支付。每次状态变更只计一次，含开局、取消和独立退款，续局费计入新一期。CKB 用引用的输入容量减去输出容量。Bitcoin 从已确认的结算凭证中读取承诺交易，核对输入引用的交易 ID，按引用的输入金额减去输出金额计算。缺少证明或资金来源记录时显示未核实。重放证据可以复算漏单统计，独立核对费用还需查询链上交易。
+
+定时发布可用下面的命令打包 Node 入口。随附的 systemd 示例使用独立的私有状态目录。把 Rust 程序、名为 `node` 的 Node 22、打包后的 `publish.mjs`、v4 的 `testnet3.json` 和 `feed.testnet3.json`、`refresh.sh` 与 `install-snapshot.py` 放在 `/opt/race-observer`。在 `/etc/race-observer.conf` 把 `OBSERVER_PUBLIC` 设为网页根目录下 `observer` 的绝对路径。安装服务和定时器后先单次运行服务，检查 `summary.json` 再启用定时器。复算通过后切换 `testnet3` 相对链接，保留前一份快照。更新网页时保留该目录。
+
+```sh
+race-sdk/node_modules/.bin/esbuild tools/race-operator/publish-observer.mjs --bundle --platform=node --format=esm --banner:js='import {createRequire} from "node:module";const require=createRequire(import.meta.url);' --outfile=build/publish.mjs
+```

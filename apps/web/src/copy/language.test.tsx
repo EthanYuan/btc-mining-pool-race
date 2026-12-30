@@ -13,8 +13,14 @@ it('3.2, 5.2 and 6.4: explain the game without chain notation on the player surf
   expect(t.window.text).toContain('只看')
   expect(t.window.text).toContain('本金')
   expect(t.blockExample.text).toMatch(/80%.*92%/)
-  expect(t.collectionRule.text).toMatch(/只有主办方.*30 分钟.*确认/)
-  expect(t.operatorRule.text).toMatch(/主办方.*2%.*历史奖金.*退款.*免收/)
+  expect(t.collectionRule.text).toMatch(/只有主办方.*停止下注.*最早可封盘.*本期.*确认/)
+  expect(copies.en.collectionRule.text).toMatch(/cutoff.*earliest seal time.*your round/)
+  expect(t.operatorRule.text).toMatch(/主办方.*本池公示费率.*历史奖金.*退款.*免收/)
+  expect(t.splitExample.text).toMatch(/2%.*54 CKB/)
+  for (const copy of [t, copies.en]) {
+    expect(copy.collectionRule.text).not.toMatch(/\d+\s*(minutes|分钟)/)
+    expect(copy.operatorRule.text).not.toMatch(/\d+%/)
+  }
   expect(t.feeShort.text).toMatch(/未入池.*全额/)
   expect(copies.en.operatorRule.text).toContain('no fee on a rollover or refund')
   expect(t.independent.text).toMatch(/任何人.*交易.*全额.*手续费/)

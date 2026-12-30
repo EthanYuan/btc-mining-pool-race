@@ -2,34 +2,40 @@ import type { Language } from '../copy/index.ts'
 import type { PlayerSource } from '../data/index.ts'
 import { restoreReplay } from './replay.ts'
 
+// An old practice URL may contain a simulated event or player. Keep only
+// the network and language, never a practice selection or ticket.
+export function liveSearch(search: string) {
+  const old = new URLSearchParams(search)
+  if (!old.getAll('mode').includes('playground')) return search
+  const network = old.get('network')
+  const lang = old.get('lang')
+  const live = new URLSearchParams({
+    network: network === 'mainnet' || network === 'testnet' ? network : 'testnet3',
+  })
+  if (lang === 'en' || lang === 'zh-CN') live.set('lang', lang)
+  return '?' + live
+}
+
 export async function loadSource(
   search: string,
-  load = () => import('../data/sample/index.ts'),
+  load = import.meta.env.DEV ? () => import('../data/sample/index.ts') : null,
   connect = () => import('../data/testnet.ts'),
 ): Promise<PlayerSource> {
   const modes = new URLSearchParams(search).getAll('mode')
-  if (modes.length !== 1 || modes[0] !== 'playground') {
-    const mod = await connect()
-    return mod.connectNetwork ? mod.connectNetwork(search) : mod.testnet
+  if (load && modes.length === 1 && modes[0] === 'playground') {
+    const source = (await load()).createDemoSource()
+    restoreReplay(search, source.demo.playback)
+    return source
   }
-  const source = (await load()).createDemoSource()
-  restoreReplay(search, source.demo.playback)
-  return source
+  return (await connect()).connectNetwork(search)
 }
 
-// Only copy navigation state across modes. Never pass through a redirect URL,
-// wallet identity, live action, or the simulated round selected in Playground.
-export function enterPlayground(lang: Language, view = 'arena', race?: number) {
-  const params = new URLSearchParams({ mode: 'playground', lang })
-  if (['trends', 'ranks', 'bets'].includes(view)) params.set('fromView', view)
-  if (race !== undefined && Number.isSafeInteger(race) && race > 0) params.set('fromRace', String(race))
-  return '?' + params
-}
-
+// Keep safe return fields from bookmarked practice links, including older ones.
 export function leavePlayground(search: string, lang: Language) {
   const from = new URLSearchParams(search)
   const params = new URLSearchParams({ lang })
-  if (from.get('network') === 'mainnet') params.set('network','mainnet')
+  const network = from.get('network')
+  if (network === 'mainnet' || network === 'testnet3') params.set('network', network)
   const view = from.get('fromView')
   const race = from.get('fromRace')
   if (view && ['trends', 'ranks', 'bets'].includes(view)) params.set('view', view)

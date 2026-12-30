@@ -3,7 +3,7 @@
 use crate::{bet, config, optional, wire::*, Error, Result};
 use alloc::vec::Vec;
 use btc_ckb_cell_rules::{check_plain_output, require_input_lock, timestamp_seconds, Timestamp};
-use btc_ckb_commit::{digest, has_matching_output, CellReference, Purpose};
+use btc_ckb_commit::{digest, has_matching_output, CellReference, CellSuffix};
 use btc_ckb_spv::Client;
 use ckb_std::{
     ckb_constants::Source::{self, GroupInput as IN, Output as OUT},
@@ -244,7 +244,7 @@ fn outcome(a: &RoundData, raw: &[u8]) -> Result<Option<u8>> {
         .height
         .checked_add(u32::from(u8::from(cfg.lead_blocks())))
         .is_none_or(|end| end > h)
-        || !has_matching_output(&seal.transaction, &digest(&cell, Purpose::Seal))
+        || !has_matching_output(&seal.transaction, &digest(&cell, CellSuffix::Empty))
     {
         return Err(Error::Proof);
     }

@@ -35,12 +35,11 @@ export function restoreReplay(search: string, samplePlayback?: SamplePlayback) {
 }
 
 export function useReplayLink(active: boolean) {
-  const samplePlayback = usePlayer().demo?.playback
+  const samplePlayback = usePlayer().demo.playback
   useEffect(() => {
-    if (!samplePlayback) return
     const write = () => {
       const url = new URL(window.location.href)
-      if (active && samplePlayback) {
+      if (active) {
         const play = samplePlayback.getPlayback()
         const story = play.scenarios.find((s) => s.id === play.scenarioId)!
         url.searchParams.set('replay', story.id)
@@ -53,6 +52,6 @@ export function useReplayLink(active: boolean) {
       if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
     }
     write()
-    if (active && samplePlayback) return samplePlayback.subscribe(write)
+    if (active) return samplePlayback.subscribe(write)
   }, [active, samplePlayback])
 }

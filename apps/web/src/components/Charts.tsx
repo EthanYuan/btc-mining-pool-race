@@ -4,10 +4,11 @@ import { usePlayer, type Block } from '../data/index.ts'
 import { num, percentage, short } from '../lib/market.ts'
 import { Crest, Icon, Rule } from './ui.tsx'
 
-function points(blocks: Block[], group: number) {
+type Observation = Pick<Block, 'hit' | 'height'>
+function points(blocks: Observation[], group: number) {
   const width = Math.max(3, Math.round(blocks.length / 12))
   // Equal-width buckets; expose exact height range and denominator on hover.
-  return Array.from({ length: blocks.length / width }, (_, i) => {
+  return Array.from({ length: Math.ceil(blocks.length / width) }, (_, i) => {
     const part = blocks.slice(i * width, (i + 1) * width)
     const count = part.filter((b) => b.hit === group).length
     return { count, n: part.length, p: count / part.length, start: part[0].height, end: part.at(-1)!.height }
@@ -57,9 +58,35 @@ export function Spark({ index }: { index: number }) {
 }
 export function Trends({ initial, inspect }: { initial: number; inspect: (i: number) => void }) {
   const { groups, network, mappingHash, series, tip } = usePlayer()
+  return <TrendPanel {...{ groups, network, mappingHash, series, tip, initial, inspect }} practice />
+}
+
+type ChartProps = {
+  initial: number
+  groups: { id: string; color: string; name: string; members: { address: string }[] }[]
+  network: string
+  mappingHash?: string
+  tip: number
+  series: (span: number) => Observation[]
+  inspect: (index: number) => void
+  practice?: boolean
+}
+
+export function TrendPanel({
+  initial,
+  groups,
+  network,
+  mappingHash,
+  series,
+  tip,
+  inspect,
+  practice,
+}: ChartProps) {
   const t = useCopy()
   const [span, setSpan] = useState(144),
-    [shown, set] = useState([initial, (initial + 1) % 8, (initial + 2) % 8])
+    [shown, set] = useState(
+      Array.from({ length: Math.min(3, groups.length) }, (_, i) => (initial + i) % groups.length),
+    )
   const [at, focus] = useState<number | null>(null)
   const blocks = series(span),
     n = blocks.length,
@@ -72,6 +99,7 @@ export function Trends({ initial, inspect }: { initial: number; inspect: (i: num
   const none = blocks.filter((b) => b.hit === null).length
   const track = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
+    if (!box.width) return
     focus(Math.max(0, Math.min(last, Math.round(((e.clientX - box.left) * last) / box.width))))
   }
   return (
@@ -97,8 +125,18 @@ export function Trends({ initial, inspect }: { initial: number; inspect: (i: num
         </div>
       </div>
       <div className="subline">
-        {network} · #{num(start)} – #{num(tip)} · {n} {t.blocks} · {t.skip} {none} · {t.noGaps} · {t.map}{' '}
-        {short(mappingHash, 6)}
+        {network} · #{num(start)} – #{num(tip)} · {n} {t.blocks} · {t.skip} {none} ·{' '}
+        {n === span
+          ? t.noGaps
+          : t.zh
+            ? `连续历史不足，当前仅有 ${n} / ${span} 块`
+            : `Partial history, ${n} of ${span} blocks available`}
+        {mappingHash && (
+          <>
+            {' '}
+            · {t.map} <span title={mappingHash}>{short(mappingHash, 6)}</span>
+          </>
+        )}
       </div>
       <div className="legend">
         {groups.map((g, i) => (
@@ -198,7 +236,7 @@ export function Trends({ initial, inspect }: { initial: number; inspect: (i: num
         return (
           <button key={g.id} className="spread-row" onClick={() => inspect(i)}>
             <span className="flex">
-              <Crest index={i} />
+              {practice ? <Crest index={i} /> : <strong style={{ color: g.color }}>#{i + 1}</strong>}
               <span>
                 <b className="mono">{short(g.members[0].address)}</b>
                 <small>{g.name}</small>

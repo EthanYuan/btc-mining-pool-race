@@ -5,15 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "playground": "vite --host 127.0.0.1 --open /?mode=playground",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "build": "tsc -b && vite build",
+    "build:testnet3": "tsc -b && vitest run src/data/network.test.ts src/data/feed.test.tsx && vite build --mode testnet3-v4 --outDir ../../build/player-testnet3-v4",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ckb-ccc/connector-react": "2.3.1",
     "@ckb-ccc/core": "1.24.0",
-    "@ckb-ccc/uni-sat": "1.2.8",
+    "@scure/btc-signer": "2.4.1",
+    "qr": "0.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -22,6 +26,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "26.1.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",

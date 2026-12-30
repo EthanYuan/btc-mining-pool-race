@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { enterPlayground, leavePlayground, loadSource } from './mode.ts'
+import { leavePlayground, loadSource } from './mode.ts'
 
 it('6.3: only an explicit Playground link loads examples, even if the operator is offline', async () => {
   const load = vi.fn(() => import('../data/sample/index.ts'))
@@ -22,8 +22,7 @@ it('6.3: only an explicit Playground link loads examples, even if the operator i
   expect(load).toHaveBeenCalledOnce()
 })
 it('keeps the live page and event, discards sample selections and never accepts an external return URL', () => {
-  const url = enterPlayground('zh-CN', 'bets', 810)
-  expect(new URLSearchParams(url).get('race')).toBeNull()
+  const url = '?mode=playground&lang=zh-CN&fromView=bets&fromRace=810'
   const result = leavePlayground(url + '&replay=normal&race=1048&step=paid', 'en')
   expect(result).toBe('?lang=en&view=bets&race=810')
   expect(leavePlayground('?return=https://example.com&fromView=//example.com&fromRace=-1', 'zh-CN')).toBe(

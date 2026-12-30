@@ -29,6 +29,8 @@ pub struct Network {
     pub ckb_rpc: String,
     pub ckb_genesis: String,
     pub bitcoin_api: String,
+    #[serde(default)]
+    pub bitcoin_fallbacks: Vec<String>,
     pub bitcoin_genesis: String,
     pub network: String,
     pub confirmations: u64,
@@ -138,6 +140,27 @@ pub fn request(url: &str, post: Option<&[u8]>) -> Result<Vec<u8>> {
             ])
             .stdin(Stdio::piped());
     }
+    // Esplora can report a newly linked block before a replica has indexed
+    // its contents. Retry only this short-lived read miss, never RPC posts.
+    if post.is_none() {
+        command
+            .args(["--write-out", "%{stderr}%{http_code}"])
+            .stderr(Stdio::piped());
+        for attempt in 0..=2 {
+            let out = command.output().context("start curl")?;
+            if out.status.success() {
+                return Ok(out.stdout);
+            }
+            ensure!(
+                retry_missing(out.status.code(), &out.stderr, attempt),
+                "Esplora request failed ({}, HTTP {})",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+            std::thread::sleep(std::time::Duration::from_millis(125 << attempt));
+        }
+        anyhow::bail!("unavailable block")
+    }
     let mut child = command.spawn().context("start curl")?;
     if let Some(data) = post {
         child.stdin.take().context("curl stdin")?.write_all(data)?;
@@ -145,6 +168,16 @@ pub fn request(url: &str, post: Option<&[u8]>) -> Result<Vec<u8>> {
     let out = child.wait_with_output()?;
     ensure!(out.status.success(), "node request failed ({})", out.status);
     Ok(out.stdout)
+}
+fn retry_missing(code: Option<i32>, http: &[u8], attempt: usize) -> bool {
+    code == Some(22) && http == b"404" && attempt < 2
+}
+#[test]
+fn retry_only_transient_esplora_misses() {
+    assert!(retry_missing(Some(22), b"404", 0));
+    assert!(!retry_missing(Some(22), b"404", 2));
+    assert!(!retry_missing(Some(22), b"429", 0));
+    assert!(!retry_missing(Some(28), b"404", 0));
 }
 pub trait Rpc {
     fn batch(&self, calls: &[(&str, Value)]) -> Result<Vec<Value>>;

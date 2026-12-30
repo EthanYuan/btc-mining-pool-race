@@ -25,6 +25,7 @@ describe.each(languages)('race questions in %s', (lang) => {
     const html = renderToStaticMarkup(<CopyContext value={t}><RaceQuestions close={() => {}} /></CopyContext>)
     expect(html.match(/<details/g)?.length).toBeGreaterThanOrEqual(7)
     expect(html).not.toContain('<details open')
+    expect(html).not.toContain(t.playground)
     for (const rule of [t.window, t.payRule, t.carryRule, t.collectionRule, t.independent, t.waitRule]) {
       expect(html).toContain(rule.text)
     }

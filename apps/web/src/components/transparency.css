@@ -1,0 +1,148 @@
+.transparency {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.transparency dl,
+.transparency h3 {
+  margin: 0;
+}
+.transparency h3 {
+  font-size: 14px;
+}
+.transparency dl > div,
+.transparency nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 13px;
+  padding: 5px 0;
+}
+.transparency dd {
+  margin: 0 0 0 auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.transparency small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.transparency dd small {
+  display: inline;
+  margin-right: 6px;
+}
+.transparency a,
+.transparency summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.transparency details a {
+  display: block;
+  margin: 6px 0;
+}
+.observed-cost {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.live-player .live-tabs {
+  position: relative;
+  flex-wrap: wrap;
+  overflow: visible;
+  row-gap: 4px;
+}
+.observer-link,
+.observer-menu > summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 550;
+  line-height: 30px;
+  white-space: nowrap;
+}
+.observer-link {
+  text-decoration: none;
+}
+.observer-menu {
+  margin-inline-start: auto;
+}
+.observer-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  list-style: none;
+}
+.observer-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.observer-menu b {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.observer-menu[open] summary svg {
+  transform: rotate(180deg);
+}
+.observer-link:hover,
+.observer-menu summary:hover {
+  color: var(--accent);
+}
+.observer-menu .transparency {
+  position: absolute;
+  z-index: 50;
+  inset: calc(100% + 5px) 0 auto auto;
+  width: min(100%, 365px);
+  max-height: min(62vh, 490px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  box-shadow: 0 12px 32px #0005;
+  line-height: 1.55;
+  white-space: normal;
+}
+.observer-menu h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.observer-menu small a {
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .live-player .live-tabs {
+    column-gap: 12px;
+  }
+  .observer-menu > summary,
+  .observer-link {
+    font-size: 12px;
+  }
+  .observer-menu > summary {
+    gap: 4px;
+  }
+  .observer-menu > summary .rate-label {
+    display: none;
+  }
+}
+
+.live-tabs .observer-menu .transparency small {
+  display: block;
+}
+.live-tabs .observer-menu .transparency dd small {
+  display: inline;
+}
+.observer-menu .rate-short {
+  display: none;
+}
+@media (max-width: 560px) {
+  .observer-menu .rate-short {
+    display: inline;
+  }
+}
+@media (max-width: 380px) {
+  .live-player .live-tabs {
+    column-gap: 8px;
+  }
+}

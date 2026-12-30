@@ -1,0 +1,31 @@
+{
+  "network": "Testnet3",
+  "feed": "https://race.example.org/testnet3",
+  "manifest": "testnet3.json",
+  "state": "npc",
+  "accounts": [
+    "player1",
+    "player2",
+    "player3",
+    "player4",
+    "player5"
+  ],
+  "lockHashes": {
+    "player1": "REPLACE_WITH_TEST_LOCK_HASH",
+    "player2": "REPLACE_WITH_TEST_LOCK_HASH",
+    "player3": "REPLACE_WITH_TEST_LOCK_HASH",
+    "player4": "REPLACE_WITH_TEST_LOCK_HASH",
+    "player5": "REPLACE_WITH_TEST_LOCK_HASH"
+  },
+  "pools": [
+    "0x0000000000000000000000000000000000000000000000000000000000000000"
+  ],
+  "stake": [
+    300,
+    310
+  ],
+  "maxFeeShannons": 1000000,
+  "marginSeconds": 120,
+  "pollSeconds": 45,
+  "maxTotalCKB": 1550
+}

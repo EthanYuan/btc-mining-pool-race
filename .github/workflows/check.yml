@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   contract:
-    runs-on: ubuntu-latest
+    # Reproduce the Testnet3 v4 ELF, including the compiler version in .comment.
+    runs-on: ubuntu-24.04
+    env:
+      CLANG: clang-18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

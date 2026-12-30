@@ -27,10 +27,10 @@ type Selection = {
   readOnly?: boolean
 }
 export function Options({ r, index, select, inspect, trends, readOnly }: Selection) {
-  const { groups, history, demo } = usePlayer()
+  const { groups, history } = usePlayer()
   const t = useCopy(),
     rates = optionRanks(history, groups),
-    open = !!demo && !readOnly && r.stage === 'betting_open'
+    open = !readOnly && r.stage === 'betting_open'
   const selected = open ? index : r.blocks.at(-1)?.hit
   const [sort, setSort] = useState<'rates' | 'distribution' | null>(null)
   const rows = groups.map((g, i) => ({ g, i, rank: rates.find((k) => k.index === i)! }))
@@ -205,7 +205,6 @@ export function BetForm({
       initialStake === undefined ? '300' : formatCkb(initialStake).replaceAll(',', '').split(' ')[0],
     ),
     [review, show] = useState(false)
-  if (!demo) return null
   const { stake, change, issue } = demo.quote(input),
     allowed = canEnter(r, online) && !issue
   const onClose = () => show(false)
@@ -352,9 +351,9 @@ export function BetForm({
               <Rule r={t.payRule} />
             </p>
           </details>
-          <Line label={t.deadline}>{time(r.opens + 3600, t.zh)} UTC</Line>
-          <Line label={t.sealAt}>{time(r.opens + 5400, t.zh)} UTC</Line>
-          <Line label={t.resultAt}>{time(r.opens + 59400, t.zh)} UTC</Line>
+          <Line label={t.deadline}>{time(r.opens + 3600, t.zh)}</Line>
+          <Line label={t.sealAt}>{time(r.opens + 5400, t.zh)}</Line>
+          <Line label={t.resultAt}>{time(r.opens + 59400, t.zh)}</Line>
           <p className="hint">
             <Rule r={t.carryRule} />
           </p>

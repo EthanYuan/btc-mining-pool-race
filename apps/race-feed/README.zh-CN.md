@@ -16,11 +16,15 @@ target/release/race-feed check-config config/feed.example.json
 target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 8787
 ```
 
-打开[当前快照](http://127.0.0.1:8787/v1/snapshot)。[服务配置](../../config/feed.example.json)选用 [CKB 测试网与 Bitcoin Testnet4 清单](../../deployments/testnet.json)。未配置部署时，读取成功后可见 `status: "unconfigured"`、`lobby: null` 和 `rounds: null`。Bitcoin 数据可能稍后返回。可执行 `make e2e` 单次联网读取。Cargo 的 offline 参数只管依赖下载，运行中的服务会访问配置的节点。
+打开[当前快照](http://127.0.0.1:8787/v1/snapshot)。[服务配置](../../config/feed.example.json)选用 [CKB 测试网与 Bitcoin Testnet4 清单](../../deployments/testnet.json)。未配置部署时，读取成功后可见 `status: "unconfigured"`、`lobby: null` 和 `rounds: null`。Bitcoin 数据可能稍后返回。读取 [Testnet3](../../config/feed.testnet3.example.json) 时，参数改用 `config/feed.testnet3.example.json`、`build/testnet3.sqlite` 和端口 `8789`。执行 `make e2e` 会分别读取两张测试网一次。Cargo 的 offline 参数只管依赖下载，运行中的服务会访问配置的节点。
 
 同时运行主网与测试网、登记合约和索引范围、更换 SPV 实例的方法见[网络配置](../../docs/deployment.zh-CN.md)。[原单文件配置](testnet.json)仍可使用。服务核对所选网络和完整脚本，无法发现配置中缺少的奖池，也不能独立证明节点返回了所有交易。
 
 服务只监听 IPv4 回环地址，允许 localhost 和 127.0.0.1 来源的普通 GET 请求。前端可轮询快照。CKB 和 Bitcoin 分别在每次刷新结束 20 秒和 60 秒后再次查询。
+
+Testnet3 默认先查 Blockstream，失败后改查 mempool.space。可在 `bitcoinFallbacks` 中按顺序列出备用 Esplora 地址，省略该字段时只使用主源。切换时会重新核对创世区块并从头查询本次观测所需的数据。所有来源都失败时，缓存的最新区块仍标为过期。
+
+Testnet3 只读服务按哈希请求原始区块，核对区块头哈希和交易 Merkle 根后读取 coinbase。取不到原始块时可按交易 ID 核对首笔交易。Esplora 返回 404 时最多短暂重试两次。首次预览仍只读 12 块，更新时沿父块哈希回查到已有记录或 144 块上限。
 
 ## 接入「我的下注」
 
@@ -29,6 +33,8 @@ target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 
 | GET | 返回内容 |
 | --- | --- |
 | `/v1/snapshot` | 网络、CKB 同步位置、最新 Bitcoin 区块、全部活跃奖池 `lobby` 和已索引期次的首页 `rounds`。公共快照的 `account` 始终为空。 |
+| `/v1/trends` | 按高度降序返回最多 144 个连续的 BTC 区块。后台分批补齐，只发布与当前链尖相连的记录。大厅快照仍最多返回 12 块。 |
+| `/v1/rankings?days=7` | 按开局时间筛选同一 CKB 检查点下最近 1、7 或 30 天的已确认赛果。省略 days 查全部。地址组胜率包含滚存，玩家按收款 lock 分别统计入围注数和去重期数。实收奖金仅加总中奖输出，以十进制字符串表示 shannons。 |
 | `/v1/rounds?limit=20` | 按开局高度倒序列出各期，含进行中的期次。按 `phase` 区分历史。 |
 | `/v1/round?pool=0x…&period=1` | 指定期次和按名单顺序排列的 Bet outpoint。每期保存自己的映射、参数和开局引用。 |
 | `/v1/bets?lockHash=0x…&limit=20` | 该收款 lock 在配置范围内的所有下注，包括独立退款。按生成高度和内部行号倒序。 |
@@ -66,3 +72,20 @@ RACE_BENCH_DB="$PWD/build/size-run.sqlite" cargo test --release --locked --offli
 ```
 
 选择未占用的文件名。可选的磁盘测试生成最多 100 万笔合成下注，每笔有一条入池记录，每 2,000 笔记录一次同步进度。一个 lock 占全部下注的 10%。测量写入时间，分别对首页和接近最早一批记录的页面做 201 次热缓存查询，每页 20 笔，包含 JSON 序列化。结果不包含节点下载、完整期次和名单历史、HTTP 延迟、并发请求及浏览器渲染。可据此估算本机索引开销。实际部署的容量上限仍需单独验证。
+
+## 场次登记
+
+在同一部署的索引数据库登记预告。下例使用主办方本地变量。HTTP 接口保持只读。取消命令只撤回尚未开局的预告。
+
+```sh
+race-feed plan "$PROFILE" "$CACHE" "$POOL_ID" "$PERIOD" "$OPENS_UNIX" "$TARGET_HEIGHT"
+race-feed cancel-plan "$PROFILE" "$CACHE" "$POOL_ID" "$PERIOD"
+```
+
+`/v1/snapshot` 的 `plans` 给出计划开局的 UNIX 秒数 `opens`、目标高度 `height`、池 ID、期号和场次号 `event`。同一池和期号按相同参数重试时返回原号，取消后保留该号。出现链上开局后，以链上条款为准。场次号同时出现在 `lobby`、`rounds` 和 `/v1/round`。按池 ID、期号和开局输出核对实际资金。
+
+首次升级按开局区块高度和原记录顺序给已有期次补号。重组保留编号并在 `opening_log` 标记失效输出，替代开局沿用原号。使用 SQLite 在线备份保存数据库和场次登记。仅靠链上重扫无法恢复撤回的计划或原始登记顺序。保持监听池顺序不变才能沿用前端字母。
+
+### 重建场次编号
+
+每次提交索引前，服务汇总本批次所有池的开局交易，再按 CKB 开局高度分配未预留的场次号。同一高度按池 ID、期号升序排列。已有编号和预告保持不变。重扫只能重建上链事实。要保留人工预告、撤销和重组历史，换库前先备份原索引并核对每场的池 ID、期号与开局引用。

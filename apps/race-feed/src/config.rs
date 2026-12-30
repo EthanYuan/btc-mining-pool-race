@@ -18,6 +18,8 @@ struct Profile {
     manifest: PathBuf,
     ckb_rpc: String,
     bitcoin_api: String,
+    #[serde(default)]
+    bitcoin_fallbacks: Vec<String>,
     confirmations: u64,
     watch: Option<Watch>,
 }
@@ -114,6 +116,7 @@ impl Profile {
         Ok(Network {
             ckb_rpc: self.ckb_rpc,
             bitcoin_api: self.bitcoin_api,
+            bitcoin_fallbacks: self.bitcoin_fallbacks,
             network: m.network,
             ckb_genesis: m.ckb_genesis,
             bitcoin_genesis: m.bitcoin_genesis,
@@ -140,7 +143,10 @@ pub fn load(path: &Path) -> Result<Network> {
     } else {
         serde_json::from_slice(&raw).context("invalid inline network configuration")?
     };
-    for endpoint in [&cfg.ckb_rpc, &cfg.bitcoin_api] {
+    for endpoint in [&cfg.ckb_rpc, &cfg.bitcoin_api]
+        .into_iter()
+        .chain(&cfg.bitcoin_fallbacks)
+    {
         let authority = endpoint
             .strip_prefix("https://")
             .or_else(|| endpoint.strip_prefix("http://"))

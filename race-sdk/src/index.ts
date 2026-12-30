@@ -1,7 +1,13 @@
 import { ccc, mol } from "@ckb-ccc/core";
 import {
   buildPsbt,
-  checkCommitment,
+  cellCommitment,
+  commitmentScript as makeScript,
+  checkCommitment as checkDigest,
+  scanCommitments as scanDigests,
+  type BitcoinBlocks,
+  type Reference,
+  type Parsed,
   parseBitcoin,
   fetchProofGroup,
   type Funding,
@@ -10,10 +16,20 @@ import {
 } from "@ckb-ccc/bitcoin";
 export {
   readCoinbase,
-  scanCommitments,
+  parseBitcoin, decodeClient,
   proofRpc,
   assertSignedPsbt,
 } from "@ckb-ccc/bitcoin";
+// A seal commits to the original Cell reference. Other seals may share its transaction.
+export function commitmentScript(ref: Reference) {
+  return makeScript(cellCommitment(ref));
+}
+export function checkCommitment(tx: Parsed, ref: Reference) {
+  checkDigest(tx, cellCommitment(ref));
+}
+export function scanCommitments(source: BitcoinBlocks, first:number, last:number, ref: Reference) {
+  return scanDigests(source, first, last, cellCommitment(ref));
+}
 export const ABS = 1n << 62n,
   REL = 3n << 62n,
   MASK = (1n << 56n) - 1n;
@@ -106,17 +122,30 @@ function timed(value: bigint, flag: bigint) {
   check((value & ~MASK) === flag, "invalid since");
   return value & MASK;
 }
-function validMap(c: Config, map: MapRules) {
+// Count the exact Molecule bytes checked by race-judge, excluding the witness tag.
+export const MAX_POOL_MAP_BYTES = 4096;
+export function checkedPoolMap(map: MapRules) {
   const raw = poolMap.encode(map);
-  const scripts = map.flatMap((g) => g.scripts);
+  const excess = raw.length - MAX_POOL_MAP_BYTES;
+  if (excess > 0)
+    throw Error(
+      `Pool map uses ${raw.length} of ${MAX_POOL_MAP_BYTES} bytes, over by ${excess} byte${excess === 1 ? "" : "s"}. Shorten optional names or tags before opening.`,
+    );
+  const scripts = map.flatMap((g) => g.scripts.map((script) => script.toLowerCase()));
   check(
-    raw.length <= 4096 &&
-      map.length === c.poolCount &&
-      map.length >= 2 &&
+    map.length >= 2 &&
       map.length <= 32 &&
       map.every((g) => g.scripts.length) &&
-      new Set(scripts).size === scripts.length &&
-      ccc.hashCkb(raw) === c.poolMapHash,
+      new Set(scripts).size === scripts.length,
+    "invalid map",
+  );
+  return raw;
+}
+
+function validMap(c: Config, map: MapRules) {
+  const raw = checkedPoolMap(map);
+  check(
+    map.length === c.poolCount && ccc.hashCkb(raw) === c.poolMapHash,
     "invalid map",
   );
   return raw;
@@ -509,7 +538,7 @@ export function sealPsbt(
     "seal outside broadcast window",
   );
   return buildPsbt(
-    { outPoint: s.cell.outPoint, blockHash: s.blockHash },
+    cellCommitment({ outPoint: s.cell.outPoint, blockHash: s.blockHash }),
     undefined,
     inputs,
     outputs,

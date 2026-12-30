@@ -46,6 +46,6 @@ Run `make setup` from the root once, then `make preflight` offline. Use Rust 1.1
 Rules and test cases come from the design docs, written in Chinese:
 
 - [docs/design.zh-CN.md](docs/design.zh-CN.md), 《矿池赛马 PoC 详细设计》 (detailed design): data structures, the rules for each transaction, the case tables. Rule IDs look like 建-1, 注-4, 归-3, 局-1, 结-9; case IDs look like R-50
-- [BTCC specification and vectors](https://github.com/Chengxing-Alter-Ego/ckb-bitcoin-spv/tree/fd8ba4257020306c6bae466b0748bd1e42325de0/verification).
+- [BTCC specification and vectors](https://github.com/Chengxing-Alter-Ego/ckb-bitcoin-spv/tree/c1f8f3185f5842dc5566f1bb5cb054ff74c17ad0/verification).
 
 Not in any repository: 《矿池赛马 PoC 概要设计》 (outline design; the README covers the same ground) and 《PoC 交付物与仓库拆分》 (deliverables and repository split), with the module table for the race and the delivery paths in section 6. Their location on the owner's machine is in `AGENTS.local.md`, which is not committed. If you cannot read them, ask the owner.

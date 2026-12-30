@@ -16,11 +16,15 @@ target/release/race-feed check-config config/feed.example.json
 target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 8787
 ```
 
-Open [the snapshot](http://127.0.0.1:8787/v1/snapshot). The [profile](../../config/feed.example.json) selects the [CKB testnet and Bitcoin Testnet4 manifest](../../deployments/testnet.json). A successful read with no deployment returns `status: "unconfigured"`, `lobby: null` and `rounds: null`. Bitcoin may still be loading. Run `make e2e` for one network read. Cargo's offline flag applies to package resolution. The running program contacts the configured endpoints.
+Open [the snapshot](http://127.0.0.1:8787/v1/snapshot). The [profile](../../config/feed.example.json) selects the [CKB testnet and Bitcoin Testnet4 manifest](../../deployments/testnet.json). A successful read with no deployment returns `status: "unconfigured"`, `lobby: null` and `rounds: null`. Bitcoin may still be loading. For [Testnet3](../../config/feed.testnet3.example.json) use `config/feed.testnet3.example.json`, `build/testnet3.sqlite` and port `8789` instead. Run `make e2e` for one read on each testnet. Cargo's offline flag applies to package resolution. The running program contacts the configured endpoints.
 
 See [network configuration](../../docs/deployment.md) to run mainnet alongside testnet, configure a deployed contract and watch list, or rotate an SPV instance. The [original inline profile](testnet.json) remains supported. The service checks the selected chains and exact scripts. It cannot discover omitted pools or independently prove that a provider returned every transaction.
 
 The HTTP listener binds to IPv4 loopback. Plain GET requests from a localhost or 127.0.0.1 origin are allowed. Poll the snapshot for updates. CKB and Bitcoin refresh independently, with 20 and 60 seconds between completed attempts.
+
+The Testnet3 profile tries Blockstream first, then mempool.space. Set `bitcoinFallbacks` to an ordered list of additional Esplora base URLs. Omit it for a single source. On failure the feed retries the observation from the start and checks the Bitcoin genesis on each provider. If all providers fail, a cached tip stays stale.
+
+For Testnet3 the feed requests a raw block by hash and checks its header hash and transaction Merkle root before reading the coinbase. When the raw block is unavailable, it can still check the first transaction by ID. A missing Esplora resource (HTTP 404) gets up to two short retries. Each history update follows parent hashes back to a cached block or the 144-block limit. The initial preview still loads 12 blocks.
 
 ## Connect a player
 
@@ -29,6 +33,8 @@ Use the wallet's full payout script hash, computed with the standard CKB script 
 | GET | Result |
 | --- | --- |
 | `/v1/snapshot` | Network, CKB checkpoint, last Bitcoin block, all active pools in `lobby`, and the first page of indexed periods in `rounds`. `account` stays null. |
+| `/v1/trends` | Up to 144 linked Bitcoin blocks, newest first. The background worker fills the window in batches. Only a history matching the current tip is published. The lobby snapshot keeps at most 12. |
+| `/v1/rankings?days=7` | Confirmed periods by opening time over the past 1, 7 or 30 days at one CKB checkpoint. Omit days for all periods. Group wins include carries. Player counts use admitted bets and distinct periods by payout lock. Prize totals are decimal shannons from winning outputs only. |
 | `/v1/rounds?limit=20` | Periods ordered by opening height, most recent first, including active periods. Use `phase` to separate history. |
 | `/v1/round?pool=0x…&period=1` | One period with the ordered roster of Bet outpoints. Each period preserves its own mapping, terms and opening reference. |
 | `/v1/bets?lockHash=0x…&limit=20` | A player's indexed Bets across the configured pools, including independent refunds, ordered by creation height and row ID, newest first. |
@@ -66,3 +72,20 @@ RACE_BENCH_DB="$PWD/build/size-run.sqlite" cargo test --release --locked --offli
 ```
 
 Choose an unused filename. The optional disk test creates up to one million synthetic Bets, one inclusion record each, and a checkpoint every 2,000 records. One lock owns 10% of the Bets. It measures inserts and 201 warm reads of the newest and a deep 20-item page, including JSON serialization. It excludes node downloads, full period and roster history, HTTP latency, simultaneous readers and browser rendering. These results help size a local index. Deployment capacity requires separate measurements.
+
+## Event registration
+
+Register announcements in the deployment database. The examples use local operator variables. HTTP remains read-only. Cancellation only withdraws an announcement that has no observed opening.
+
+```sh
+race-feed plan "$PROFILE" "$CACHE" "$POOL_ID" "$PERIOD" "$OPENS_UNIX" "$TARGET_HEIGHT"
+race-feed cancel-plan "$PROFILE" "$CACHE" "$POOL_ID" "$PERIOD"
+```
+
+The `plans` array on `/v1/snapshot` contains scheduled start seconds (`opens`), target height (`height`), pool ID, period and `event`. Retrying the same terms returns the same number. Cancellation reserves it. The observed opening supersedes the plan. The same number appears in `lobby`, `rounds` and `/v1/round`. Check funds against the pool ID, period and opening outpoint.
+
+First upgrade assigns existing periods in opening height and insertion order. Rewinds mark orphaned entries in `opening_log` and retain the number for replacement openings. Keep a SQLite online backup of the database. Replaying the chain alone cannot restore withdrawn announcements or the original reservation order. Preserve watch order to retain pool letters.
+
+### Rebuilding event numbers
+
+At each checkpoint the feed collects openings from all pools and assigns unreserved event numbers in CKB opening height order. Ties use ascending pool ID and numeric period. Existing numbers and reservations survive. A chain scan alone cannot reproduce announcements, cancellations or reorg history. Back up the index before switching databases and compare pool ID, period and opening outpoint for each event.

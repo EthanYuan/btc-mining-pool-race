@@ -4,6 +4,8 @@ import {
   nextAction,
   processPools,
   groupScripts,
+  poolMap,
+  checkedPoolMap,
   scanStart,
 } from "../dist/index.js";
 const state = {
@@ -88,15 +90,47 @@ test("commitment scan uses the last canonical update preceding sealing and falls
   );
   assert.equal(await scanStart(14, 8, updates, async () => "d"), 8);
 });
-test("rank scripts by blocks paying at least 90 percent of all positive outputs", () => {
-  const row = (a, b) => [
-    { script: "0x51", amount: a },
-    { script: "0x52", amount: b },
-  ];
-  assert.deepEqual(
-    groupScripts([row(9n, 1n), row(100n, 0n), row(3n, 7n), row(1n, 9n)], 2).map(
-      (x) => x.scripts[0],
-    ),
-    ["0x51", "0x52"],
-  );
+test("R-126 | rank hits at 90%, sum repeated scripts and skip co-payees before truncating", () => {
+  const pay = (script, amount = 1n) => ({ script, amount });
+  const a = "0x5a", b = "0x52", c = "0x53", d = "0x54";
+  const ids = (rows, limit = 32) => groupScripts(rows, limit).map(x => x.scripts[0]);
+  const hits = [[pay(a)], [pay(b)], [pay(c)], [pay(d)]];
+  const split = [pay("0x5A", 4n), pay(a, 5n), pay(b), pay(c, 0n)];
+  assert.deepEqual(ids([...hits, split], 2), [a, c]);
+  assert.deepEqual(ids([...hits, split, [pay(b), pay(c)]]), [a, c, d]);
+  assert.deepEqual(ids([...hits, [pay(b, 89n), pay(d, 11n)]]), [b, c, a]);
+  assert.throws(() => ids([hits[0], hits[1], split]), /insufficient/);
+  assert.throws(() => ids([hits[0], hits[1], [pay(a), pay(b)]]), /insufficient/);
+});
+
+test("R-94 | 32 distinct scripts fit, tied hits are ordered and option 33 is rejected", () => {
+  const blocks = Array.from({ length: 32 }, (_, i) => [
+    { script: "0x0014" + (32 - i).toString(16).padStart(40, "0"), amount: 100n },
+  ]);
+  const mapping = groupScripts(blocks, 32);
+  const extra = [{ script: "0x53", amount: 1n }];
+  assert.equal(groupScripts(blocks.slice(0, 7)).length, 7);
+  assert.deepEqual(groupScripts([...blocks, extra]), mapping);
+  assert.equal(mapping.length, 32);
+  assert.equal(mapping[31].scripts[0], blocks[0][0].script);
+  assert.ok(poolMap.encode(mapping).length <= 4096);
+  assert.throws(() => groupScripts(blocks, 33), /option limit/);
+});
+
+test("R-94 | exact 4096-byte budget includes labels and rejects overflow without dropping a script", () => {
+  const map = ["0x51", "0x52"].map(script => ({ name: "0x", tags: [], scripts: [script] }));
+  map[0].tags = ["0x01"];
+  map[0].name = "0x" + "61".repeat(4096 - poolMap.encode(map).length);
+  assert.deepEqual(checkedPoolMap(map), poolMap.encode(map));
+  map[0].name += "61";
+  assert.throws(() => checkedPoolMap(map), /4097.*4096.*1 byte/);
+  assert.equal(map[1].scripts[0], "0x52");
+  map[0].name = "0x";
+  map[1].scripts = ["0x51"];
+  assert.throws(() => checkedPoolMap(map), /invalid map/);
+});
+
+test("R-94 | the same script in two hex spellings still counts as a duplicate", () => {
+  const map = ["0x6a", "0x6A"].map(script => ({ name: "0x", tags: [], scripts: [script] }));
+  assert.throws(() => checkedPoolMap(map), /invalid map/);
 });

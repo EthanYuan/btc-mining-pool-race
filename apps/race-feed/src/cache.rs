@@ -28,6 +28,7 @@ pub fn open(file: &str) -> Result<Connection> {
     }
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; BEGIN IMMEDIATE;")?;
     db.execute_batch(include_str!("../schema.sql"))?;
+    backfill(&db)?;
     db.execute_batch("COMMIT;")?;
     Ok(db)
 }
@@ -58,6 +59,27 @@ pub fn latest(db: &Connection) -> Result<Option<Anchor>> {
         .optional()?)
 }
 pub fn checkpoint(db: &Connection, a: &Anchor) -> Result<()> {
+    // The RPC scan walks an entire pool before starting the next. Assign unplanned
+    // event numbers only after all pools have contributed to this checkpoint.
+    let mut openings = db.prepare_cached(
+        "SELECT p.pool,p.period,p.height,COALESCE(json_extract(v.body,'$.openingRef'),v.point)
+         FROM periods p JOIN versions v ON v.id=(
+             SELECT id FROM versions WHERE pool=p.pool AND period=p.period
+             ORDER BY height,id LIMIT 1)
+         WHERE p.height>COALESCE((SELECT MAX(height) FROM checkpoints),-1) AND p.height<=?
+         ORDER BY p.height,p.pool,length(p.period),p.period",
+    )?;
+    let mut rows = openings.query([a.height])?;
+    while let Some(row) = rows.next()? {
+        register(
+            db,
+            &row.get::<_, String>(0)?,
+            &row.get::<_, String>(1)?,
+            row.get(2)?,
+            &row.get::<_, String>(3)?,
+        )?;
+    }
+
     db.execute(
         "INSERT INTO checkpoints VALUES (?,?,?,?)",
         params![a.height, a.hash, a.time_ms, a.median_ms],
@@ -66,6 +88,11 @@ pub fn checkpoint(db: &Connection, a: &Anchor) -> Result<()> {
 }
 pub fn rewind(db: &Connection, keep: Option<u64>) -> Result<()> {
     let h = keep.map(i64::try_from).transpose()?.unwrap_or(-1);
+    db.execute("UPDATE schedule SET status='retracted' WHERE event IN (SELECT event FROM opening_log WHERE height>? AND retracted=0)",[h])?;
+    db.execute(
+        "UPDATE opening_log SET retracted=1 WHERE height>? AND retracted=0",
+        [h],
+    )?;
     for t in ["changes", "bets", "versions", "periods", "checkpoints"] {
         db.execute(&format!("DELETE FROM {t} WHERE height>?"), [h])?;
     }
@@ -316,6 +343,7 @@ pub fn rounds(
         let period: String = r.get(1)?;
         let h: u64 = r.get(2)?;
         let mut item = round_at(db, &pool, &period, at.height)?.context("missing period")?;
+        item["event"] = json!(event(db, &pool, &period)?);
         summarize(&mut item, &at, confirmations)?;
         items.push(item);
         next = Some(cursor(&at, scope, h, r.get(3)?));
@@ -343,10 +371,70 @@ pub fn lobby(db: &Connection, pools: &[String], confirmations: u64) -> Result<Va
                 v["phase"].as_str(),
                 Some("open" | "sealed" | "refundPending")
             ) {
+                v["event"] = json!(event(db, pool, v["period"].as_str().context("period")?)?);
                 summarize(&mut v, &at, confirmations)?;
                 active.push(v);
             }
         }
     }
     Ok(Value::Array(active))
+}
+// Callers hold the same write transaction as the canonical index update.
+pub fn backfill(db: &Connection) -> Result<()> {
+    db.execute_batch(
+        "INSERT OR IGNORE INTO schedule(pool,period,status)
+            SELECT pool,period,'observed' FROM periods ORDER BY height,pool,length(period),period;
+         INSERT OR IGNORE INTO opening_log(event,height,opening)
+            SELECT s.event,p.height,COALESCE(json_extract(v.body,'$.openingRef'),v.point)
+            FROM periods p JOIN schedule s USING(pool,period)
+            JOIN versions v ON v.id=(SELECT id FROM versions WHERE pool=p.pool AND period=p.period ORDER BY height,id LIMIT 1)
+            WHERE NOT EXISTS(SELECT 1 FROM opening_log WHERE event=s.event AND retracted=0);"
+    )?;
+    Ok(())
+}
+pub fn event(db: &Connection, pool: &str, period: &str) -> Result<u64> {
+    Ok(db
+        .prepare_cached("SELECT event FROM schedule WHERE pool=? AND period=?")?
+        .query_row(params![pool, period], |r| r.get(0))?)
+}
+pub fn plan(db: &Connection, pool: &str, period: &str, opens: u64, height: u32) -> Result<u64> {
+    ensure!(
+        opens > 0 && opens <= 8_640_000_000_000 && height > 0,
+        "invalid announcement"
+    );
+    // One atomic statement covers concurrent reservations and exact retries.
+    db.query_row(
+        "INSERT INTO schedule(pool,period,opens,target,status) VALUES (?,?,?,?,'planned')
+        ON CONFLICT(pool,period) DO UPDATE SET opens=excluded.opens
+        WHERE opens=excluded.opens AND target=excluded.target RETURNING event",
+        params![pool, period, opens, height],
+        |r| r.get(0),
+    )
+    .context("period already registered with different terms")
+}
+pub fn cancel(db: &Connection, pool: &str, period: &str) -> Result<()> {
+    ensure!(db.execute("UPDATE schedule SET status='cancelled' WHERE pool=? AND period=? AND status IN ('planned','cancelled')",params![pool,period])?==1,"no pending announcement");
+    Ok(())
+}
+pub fn plans(db: &Connection) -> Result<Value> {
+    let mut q=db.prepare_cached("SELECT event,pool,period,opens,target FROM schedule WHERE status='planned' ORDER BY opens,event")?;
+    let mut rows = q.query([])?;
+    let mut plans = vec![];
+    while let Some(r) = rows.next()? {
+        plans.push(json!({"event":r.get::<_,u64>(0)?,"pool":r.get::<_,String>(1)?,"period":r.get::<_,String>(2)?,"opens":r.get::<_,u64>(3)?,"height":r.get::<_,u32>(4)?}));
+    }
+    Ok(Value::Array(plans))
+}
+fn register(db: &Connection, pool: &str, period: &str, height: u64, opening: &str) -> Result<()> {
+    db.execute(
+        "INSERT INTO schedule(pool,period,status) VALUES(?,?,'observed')
+       ON CONFLICT(pool,period) DO UPDATE SET status='observed'",
+        params![pool, period],
+    )?;
+    db.execute(
+        "INSERT INTO opening_log(event,height,opening) VALUES(?,?,?)
+       ON CONFLICT(event,opening) DO UPDATE SET height=excluded.height,retracted=0",
+        params![event(db, pool, period)?, height, opening],
+    )?;
+    Ok(())
 }

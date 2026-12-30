@@ -1,20 +1,65 @@
-/* Keep the artwork anchored. The three wakes trail behind the manes. */
+/* A live canvas only needs the static poster when it cannot paint. */
+.live-player .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) .art {
+  background-image: none;
+}
 .wind,
 .time-rail {
   position: absolute;
   pointer-events: none;
 }
 .wind {
-  inset: 0;
+  inset: 0 0 0 auto;
   height: 100%;
-  width: 100%;
+  width: 75%;
+  mask-image: linear-gradient(to right, transparent, #000 21%);
   z-index: -1;
-  mix-blend-mode: screen;
-}
-.wind path,
-.wind circle {
   opacity: 0;
 }
+.wind-toggle {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  bottom: 12px;
+  right: 12px;
+  height: 32px;
+  width: 32px;
+  color: white;
+  background: #09121fd9;
+  border: 1px solid #a5d8da66;
+  border-radius: 50%;
+  z-index: 2;
+}
+.wind-toggle:is(:hover,:focus-visible) {
+  border-color: var(--accent, #d4ff52);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wind[data-painted] { opacity: 1; }
+  .wind[data-painted] + .wind-toggle { display: flex; }
+  .hero:has(.wind[data-painted]) .art { visibility: hidden; }
+  .hero:has(.wind[data-painted]) .speed {
+    background: linear-gradient(90deg, #0d1217, #0d1217db 23%, transparent 49%);
+  }
+  @media (max-width: 1000px) {
+    .wind { width: 87%; }
+  }
+  @media (max-width: 760px) {
+    .hero:has(.wind[data-painted]) {
+      display: flex;
+      align-items: end;
+      padding-top: 140px;
+    }
+    .hero:has(.wind[data-painted]) .speed { background: none; }
+    .wind {
+      height: 150px;
+      width: 100%;
+      mask-image: linear-gradient(0deg, transparent, #000 11%);
+    }
+    .wind-toggle { top: 8px; right: 8px; bottom: auto; }
+    .hero:has(.wind[data-painted]) .hero-content { padding-top: 10px; }
+  }
+}
+
 .time-rail {
   inset: auto 0 0;
   height: 3px;
@@ -136,14 +181,6 @@
 .steps-track[data-playing='true'] [aria-current]::after {
   opacity: .42;
 }
-@media (max-width: 540px) {
-  .wind {
-    inset: -2% auto auto 4%;
-    width: 111%;
-    height: 93%;
-    mask-image: linear-gradient(90deg, transparent 35%, #000 65%);
-  }
-}
 @media (max-width: 370px) {
   .play-actions {
     gap: 4px;
@@ -155,17 +192,6 @@
 
 /* The base layout is also the reduced-motion presentation. */
 @media (prefers-reduced-motion: no-preference) {
-  .wind path {
-    stroke-width: 1.4;
-    vector-effect: non-scaling-stroke;
-    animation: wake linear infinite;
-  }
-  .wind path:nth-child(3n + 1) {
-    stroke-width: 2;
-  }
-  .wind circle {
-    animation: dust ease-out infinite;
-  }
   .hero[data-stage='seal']::after,
   .finish-card[data-awarded='true']::after,
   .confirmations [data-confirmed='true'] {
@@ -227,18 +253,6 @@
     animation: dim-in .2s ease-out;
   }
 }
-@keyframes wake {
-  from { opacity: 0; stroke-dashoffset: 26; }
-  22% { opacity: .9; }
-  70% { opacity: .52; }
-  to { opacity: 0; stroke-dashoffset: -100; }
-}
-@keyframes dust {
-  from { opacity: 0; transform: translate(16px, 15px); }
-  18% { opacity: .95; }
-  60% { opacity: .55; }
-  to { opacity: 0; transform: translate(-126px, -31px); }
-}
 @keyframes tick-over {
   from { opacity: .4; transform: translateY(-55%); }
   to { opacity: 1; transform: translateY(0); }
@@ -270,4 +284,135 @@
 @keyframes dim-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+.wind-world {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wind-toggle,
+.wind-controls { pointer-events: auto; }
+.wind-controls {
+  position: absolute;
+  display: none;
+  right: 50px;
+  bottom: 12px;
+  align-items: center;
+  gap: 6px;
+  z-index: 2;
+}
+.wind-source, .wind-screen {
+  color: #f2f7fc;
+  background: #080e1dd9;
+  border: 1px solid #d6e7ff4a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  height: 32px;
+  font: 600 11px/1.25 ui-monospace, monospace;
+}
+.wind-source { padding: 0 11px; gap: 5px; }
+.wind-source i { color: #ffbe64; font: 700 16px/1 system-ui; }
+.wind-source span { display: none; color: #abbdcf; }
+.wind-screen { width: 32px; padding: 0; }
+.wind-screen:is(:hover,:focus-visible) { border-color: #daff6d; }
+@media (prefers-reduced-motion: no-preference) {
+  .wind[data-painted] ~ .wind-controls { display: flex; }
+  @media (max-width: 760px) {
+    .wind-controls { top: 8px; bottom: auto; right: 46px; }
+    .wind-source { font-size: 10px; padding-inline: 7px; height: 25px; }
+  }
+}
+.wind-world:fullscreen {
+  display: grid;
+  background: #060915;
+  color: #f7faff;
+  pointer-events: auto;
+  place-items: center;
+}
+.wind-world:fullscreen .wind {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: min(100%, 48vw);
+  mask-image: none;
+}
+.wind-world:fullscreen :is(.wind-controls,.wind-toggle) { top: 16px; bottom: auto; }
+.wind-world:fullscreen .wind-toggle { right: 16px; }
+.wind-world:fullscreen .wind-controls { right: 55px; }
+.wind-world:fullscreen .wind-source span { display: inline; }
+.wind-caption {
+  position: absolute;
+  inset: auto auto 14px 14px;
+  background: #070f20bd;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #c8d4e2;
+}
+.wind-caption b { display: block; color: #fff; margin-bottom: 4px; }
+
+/* Reserve a full camera frame. At narrow widths track and pot stack vertically. */
+.track-camera {
+  display:none;
+  position:absolute;
+  z-index:2;
+  top:14px;
+  right:14px;
+  align-items:center;
+  gap:7px;
+  pointer-events:auto;
+  border-radius:18px;
+  padding:6px 11px;
+  background:#09131fea;
+  border:1px solid #ffffff42;
+  color:#f3f7fa;
+  font:650 12px/1.4 var(--num);
+}
+.track-camera svg,.track-camera[data-pinned=true] { color:var(--silk,#e4fa86); }
+.track-camera i { font-style:normal;line-height:1; }
+.track-camera select { position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer; }
+.track-camera:focus-within { outline:2px solid white;outline-offset:3px; }
+.wind[data-painted] ~ .track-camera { display:inline-flex; }
+.wind-world:fullscreen .track-camera { right:auto;left:16px;top:16px; }
+.wind-world:fullscreen .wind-caption { max-width:calc(100% - 28px); }
+.wind-world[data-field-size]:not(:fullscreen) .wind {
+  width:66%;
+  mask-image:linear-gradient(90deg,transparent,#000 13%);
+}
+.live-player .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) .speed {
+  background:linear-gradient(90deg,#0d1217 0%,#0d1217ed 30%,transparent 41%);
+}
+.live-player .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) .hero-content {
+  width:42%;
+  pointer-events:none;
+}
+.live-player .hero-content button { pointer-events:auto; }
+@media (max-width:1000px) {
+  .wind-world[data-field-size]:not(:fullscreen) .wind {
+    width:100%;
+    height:clamp(192px,46vw,280px);
+    mask-image:linear-gradient(to top,transparent,#000 6%);
+  }
+  .wind-world[data-packed=true]:not(:fullscreen) .wind { height:clamp(220px,50vw,300px); }
+  .live-player .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) {
+    display:flex;align-items:flex-end;padding-top:clamp(192px,46vw,280px);
+  }
+  .live-player .hero:has(.wind-world[data-packed=true]) { padding-top:clamp(220px,50vw,300px); }
+  .live-player .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) .hero-content { width:100%;padding-top:12px; }
+  .live-player .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) .speed { background:none; }
+  .wind-world[data-field-size] .track-camera { top:8px;left:8px;right:auto;gap:4px;font-size:11px;padding:6px 8px; }
+  .wind-world[data-field-size] .wind-controls { top:8px;right:46px;bottom:auto; }
+  .wind-world[data-field-size] .wind-toggle { top:8px;right:8px;bottom:auto; }
+}
+@media(max-width:400px){
+  .wind-world[data-field-size] .wind-source span {display:none}
+  .wind-world[data-field-size] .wind-source {padding:0 5px;font-size:10px}
+  .track-camera svg {display:none}
+}
+@media (prefers-reduced-motion:reduce) {
+  .wind-world[data-field-size] .wind[data-painted] { opacity:1; }
+  .hero:has(.wind-world[data-field-size]):not(:has(.wind[data-fallback])) .art { visibility:hidden; }
 }

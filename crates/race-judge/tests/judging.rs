@@ -84,7 +84,12 @@ fn r_19_validates_each_registered_script_and_the_exact_map_size() {
     let max_options: Vec<_> = (0u8..33).map(|i| [i]).collect();
     let scripts: Vec<_> = max_options.iter().map(|s| [s.as_slice()]).collect();
     let opts: Vec<_> = scripts.iter().map(|s| s.as_slice()).collect();
-    PoolMap::parse(&map(&opts[..32]), 32).unwrap();
+    let field = map(&opts[..32]);
+    let parsed = PoolMap::parse(&field, 32).unwrap();
+    for i in 0..32 {
+        assert_eq!(result(&parsed, &[(90, &[i]), (10, &[32])]), Ok(Some(i)));
+        assert_eq!(result(&parsed, &[(89, &[i]), (11, &[32])]), Ok(None));
+    }
     assert_eq!(
         PoolMap::parse(&map(&opts), 33).unwrap_err(),
         Error::PoolCount

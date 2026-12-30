@@ -1,0 +1,16 @@
+{
+  "network": "Testnet3",
+  "manifest": "testnet3.json",
+  "confirmations": 24,
+  "roundDefaults": {
+    "betWindowSeconds": 900,
+    "reviewWindowSeconds": 1200,
+    "resultGraceSeconds": 43200,
+    "refundWaitSeconds": 7200,
+    "leadBlocks": 6,
+    "resultDepth": 5,
+    "minStakeShannons": "30000000000",
+    "maxBets": 5,
+    "rakeBps": 200
+  }
+}

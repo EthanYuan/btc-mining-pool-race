@@ -57,3 +57,27 @@ Cargo's offline flag disables package downloads. Live mode still contacts the se
 3. Divide total missing places by the sum of `min(eligible, cap)` over confirmed sealed periods. An empty denominator displays **No data** and yields JSON `null`. Check pending and overdue unsealed counts alongside this percentage. A later payout, rollover or refund does not change the record.
 
 Publish the three output files together. Keep RPC credentials and the local deployment file private. Evidence includes public transaction fields and may expose payout scripts. Review the pool list, genesis, anchor, sample size and operator hash. Replay checks arithmetic and history consistency against the supplied evidence. It cannot establish that an indexer returned every bet, that all pools were supplied, or that an omission was intentional. Rebuild through an independent node to check coverage. A new operator lock starts a separate record.
+
+## Run the Testnet3 observer and fee report
+
+From the repository root, run `make setup-js` once, then:
+
+```sh
+node tools/race-operator/setup.mjs
+cargo build --release --locked --manifest-path tools/omission-report/Cargo.toml
+node tools/race-operator/publish-observer.mjs deployments/testnet3-v4/feed.testnet3.json build/observer tools/omission-report/target/release/race-omissions
+```
+
+The profile supplies the network, RPC, Bitcoin API and ordered pool list. To check the operator independently, use your own CKB node and indexer and compare the deployed scripts and coverage. Pool letters follow the watch list. The pool ID and period identify a round across observers. The publisher needs no wallet or player API.
+
+Serve only the printed `public/` directory at `/observer/testnet3/`. The player reads `summary.json` and checks the operator, network, ordered pool list, freshness and individual opening and settlement IDs. After 30 minutes the player suppresses stale numbers. A failed refresh leaves the last complete snapshot available. Keep the configuration, cache and `ledger.json` outside the web root. The private ledger totals shares, retained shares, pool reserves and network fees in separate units. It excludes setup, funding, hosting and player bet creation. It does not measure profit.
+
+**Lead time** runs from the Bet block timestamp to betting close. First allocate places across the entire period by height, then group expected and missing places at 10, 5 and 1 minute boundaries. Equality belongs to the longer interval. Open and expired unsealed periods have no rate. Each receipt also shows time to the scheduled and actual seal. A negative interval means the Bet arrived later.
+
+**Round fees** are network costs regardless of who paid. Count each state transition once, including opening, renewal in the new period, cancellation and standalone refunds. For CKB subtract output capacity from resolved input capacity. For Bitcoin decode the commitment in the confirmed settlement witness, verify parent transaction IDs and subtract outputs from referenced input values. Without a matching proof or funding history the amount is unknown. Replaying evidence reproduces the omission counts. Independently checking fees also needs transaction history.
+
+For scheduled publication, bundle the Node entry and set up a separate reader. The included systemd example uses a private state directory. Place the Rust binary, Node 22 executable named `node`, bundled `publish.mjs`, both Testnet3 profile files, `refresh.sh` and `install-snapshot.py` under `/opt/race-observer`. Use the v4 manifest `testnet3.json` and `feed.testnet3.json`. Set `OBSERVER_PUBLIC` in `/etc/race-observer.conf` to the absolute path of the web root's `observer` directory. Install the service and timer, run the service once, check `summary.json` and then enable the timer. The publisher switches the relative `testnet3` symlink after replay, keeping one previous snapshot. Preserve this directory on web releases.
+
+```sh
+race-sdk/node_modules/.bin/esbuild tools/race-operator/publish-observer.mjs --bundle --platform=node --format=esm --banner:js='import {createRequire} from "node:module";const require=createRequire(import.meta.url);' --outfile=build/publish.mjs
+```

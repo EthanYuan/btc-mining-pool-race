@@ -206,9 +206,12 @@ export async function buildMap(btc, start, count, groups) {
   }
   requireThat((await btc.hash(last)) === hash, "Bitcoin reorg");
   const map = r.groupScripts(outputs, groups);
+  const encoded = r.checkedPoolMap(map);
   return {
     map,
-    poolMapHash: ccc.hashCkb(r.poolMap.encode(map)),
+    poolMapHash: ccc.hashCkb(encoded),
+    mapBytes: encoded.length,
+    remainingBytes: r.MAX_POOL_MAP_BYTES - encoded.length,
     start,
     last,
     hash,

@@ -65,8 +65,8 @@ export function Notice({ r, details, open }: { r: RoundView; details: () => void
             )}
             {r.stage === 'collect' && (
               <>
-                <Line label={t.deadline}>{time(r.opens + 3600, t.zh, false)} UTC</Line>
-                <Line label={t.sealAt}>{time(r.opens + 5400, t.zh, false)} UTC</Line>
+                <Line label={t.deadline}>{time(r.opens + 3600, t.zh, false)}</Line>
+                <Line label={t.sealAt}>{time(r.opens + 5400, t.zh, false)}</Line>
                 <Line label={t.entries}>
                   {r.entries.length} / {num(r.maxBets)}
                 </Line>
@@ -84,7 +84,7 @@ export function Notice({ r, details, open }: { r: RoundView; details: () => void
               </>
             )}
             {r.sealedAt && r.stage === 'seal' && (
-              <Line label={t.frozen}>{time(r.sealedAt, t.zh, false)} UTC</Line>
+              <Line label={t.frozen}>{time(r.sealedAt, t.zh, false)}</Line>
             )}
             {reason === 'tie' && (
               <p className="warning">
@@ -161,11 +161,11 @@ export function Notice({ r, details, open }: { r: RoundView; details: () => void
                 <p>
                   <Rule r={t.waitRule} />
                 </p>
-                <Line label={t.resultAt}>{time(r.opens + 59400, t.zh)} UTC</Line>
+                <Line label={t.resultAt}>{time(r.opens + 59400, t.zh)}</Line>
                 {r.requestAt && (
                   <>
-                    <Line label={t.confirmedAt}>{time(r.requestAt, t.zh)} UTC</Line>
-                    <Line label={t.returnAt}>{time(r.requestAt + 7200, t.zh)} UTC</Line>
+                    <Line label={t.confirmedAt}>{time(r.requestAt, t.zh)}</Line>
+                    <Line label={t.returnAt}>{time(r.requestAt + 7200, t.zh)}</Line>
                   </>
                 )}
               </>
@@ -195,7 +195,7 @@ export function Notice({ r, details, open }: { r: RoundView; details: () => void
             )}
           </>
         )}
-        <div className="stamp">Bitcoin / CKB · {time(r.now, t.zh)} UTC</div>
+        <div className="stamp">Bitcoin / CKB · {time(r.now, t.zh)}</div>
         <button className="secondary" onClick={details}>
           {t.details}
           <Icon name="right" />
@@ -213,7 +213,7 @@ export function Notice({ r, details, open }: { r: RoundView; details: () => void
           </p>
           {hasIndividualRefund ? (
             <>
-              <Line label={t.readyReturn}>{time(r.opens + 5400, t.zh)} UTC</Line>
+              <Line label={t.readyReturn}>{time(r.opens + 5400, t.zh)}</Line>
               {refundable.map((b) => (
                 <div className="receipt" key={b.outpoint}>
                   <Line label={players[b.owner].name}>{num(b.stake)} CKB</Line>
@@ -232,10 +232,10 @@ export function Notice({ r, details, open }: { r: RoundView; details: () => void
               <Line label={t.ref}>
                 <code>{r.roundRef}</code>
               </Line>
-              <Line label={t.resultAt}>{time(r.opens + 59400, t.zh)} UTC</Line>
+              <Line label={t.resultAt}>{time(r.opens + 59400, t.zh)}</Line>
             </>
           )}
-          {r.requestAt && <Line label={t.returnAt}>{time(r.requestAt + 7200, t.zh)} UTC</Line>}
+          {r.requestAt && <Line label={t.returnAt}>{time(r.requestAt + 7200, t.zh)}</Line>}
           <p className="hint">
             <Rule r={t.recheck} />
           </p>

@@ -39,6 +39,7 @@ fn network() -> Network {
         ckb_rpc: "http://ckb".into(),
         ckb_genesis: h(1000),
         bitcoin_api: "http://btc".into(),
+        bitcoin_fallbacks: vec![],
         bitcoin_genesis: "01".repeat(32),
         network: "test".into(),
         confirmations: 24,
@@ -335,6 +336,28 @@ fn player_http_reads_only_published_data() -> Result<()> {
     assert_eq!(get("/v1/rounds?cursor=bad", &cfg, &db, &live).0, 400);
     assert_eq!(get("/v1/demo", &cfg, &db, &live).0, 404);
     assert_eq!(get("/v1/snapshot?demo=1", &cfg, &db, &live).0, 400);
+    live.btc_checked = crate::api::now();
+    live.recent = (1..=144)
+        .rev()
+        .map(|height| json!({"height":height,"hash":h(height)}))
+        .collect();
+    live.btc = Some(live.recent[0].clone());
+    assert_eq!(
+        get("/v1/snapshot", &cfg, &db, &live).1["bitcoin"]["recent"]
+            .as_array()
+            .unwrap()
+            .len(),
+        12
+    );
+    assert_eq!(
+        get("/v1/trends", &cfg, &db, &live).1["bitcoin"]["recent"]
+            .as_array()
+            .unwrap()
+            .len(),
+        144
+    );
+    live.btc = Some(json!({"hash":h(999)}));
+    assert!(get("/v1/trends", &cfg, &db, &live).1["bitcoin"]["recent"].is_null());
     live.fail();
     let (code, v) = get(&url, &cfg, &db, &live);
     assert_eq!(code, 200);
@@ -538,5 +561,72 @@ fn offline_example_matches_the_same_read_api() -> Result<()> {
     } else {
         assert_eq!(raw, std::fs::read_to_string("example.json")?);
     }
+    Ok(())
+}
+
+#[test]
+fn standings_count_confirmed_periods_and_tickets_at_one_checkpoint() -> Result<()> {
+    let db = cache::open(":memory:")?;
+    let mut cfg = network();
+    cfg.confirmations = 3;
+    let mut bet = crate::model::Bet {
+        point: format!("{}:0", h(10)),
+        pool: h(1),
+        period: "1".into(),
+        height: 2,
+        time_ms: 2000,
+        lock_hash: h(7),
+        payout: "0x51".into(),
+        choice: 0,
+        stake: 500,
+        refund_after: 5000,
+    };
+    for (n, outcome) in [(1, "prize"), (2, "carry"), (3, "refund"), (4, "prize")] {
+        let tx = h(n + 20);
+        let height = n * 10;
+        let r = json!({"pool":h(1),"period":n.to_string(),"roundRef":format!("{tx}:2"),
+         "opens":1000+n*100,"outcome":outcome,"settledChoice":if n==2 {1}else{0},"settlement":tx,
+         "groups":[{"id":h(5),"name":n.to_string(),"members":[{"script":"0x51"}]},
+          {"id":h(6),"name":"second","members":[{"script":"0x52"}]}]});
+        cache::version(&db, &r, height, true)?;
+        for i in 0..2 {
+            bet.period = n.to_string();
+            bet.point = format!("{}:{i}", h(n + 60));
+            cache::place(&db, &bet)?;
+            let state = match outcome {
+                "refund" => "returned",
+                "carry" => "rolled",
+                _ => "won",
+            };
+            let mut c = crate::model::Change::new(height, &tx, state);
+            if state != "rolled" {
+                c.output = Some(i);
+                c.paid = Some(501);
+            }
+            cache::change(&db, &bet.point, &c)?;
+        }
+    }
+    let a = cache::Anchor {
+        height: 41,
+        hash: h(91),
+        time_ms: 87_550_000,
+        median_ms: 0,
+    };
+    cache::checkpoint(&db, &a)?;
+    let live = crate::api::Health::synced(a);
+    let read = |url| crate::api::route(&db, &cfg, &live, url);
+    let (code, all) = read("/v1/rankings");
+    assert_eq!(code, 200);
+    assert_eq!(all["periods"], 2);
+    assert_eq!(all["groups"][0]["id"], h(5));
+    assert_eq!(all["groups"][0]["scripts"], json!(["0x51"]));
+    assert_eq!(all["groups"][0]["total"], 2);
+    assert_eq!(all["groups"][1]["hits"], 1);
+    assert_eq!(
+        all["players"][0],
+        json!({"id":h(7),"total":4,"hits":2,"rounds":2,"wins":1,"paid":"1002"})
+    );
+    assert_eq!(read("/v1/rankings?days=1").1["periods"], 1);
+    assert_eq!(read("/v1/rankings?days=5").0, 400);
     Ok(())
 }

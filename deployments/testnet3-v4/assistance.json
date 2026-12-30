@@ -1,0 +1,23 @@
+{
+  "operator": "0x5b1505f66557f06d8e06ba0a50c112e4adbb4dfe2a81c5a32b728c36abecf375",
+  "address": "tb1qcd86fuk2tustw7r9qjmgxr3jysl2uzhsk4fuev",
+  "proofRpc": "https://spv-testnet.rgbpp.com",
+  "spvScript": {
+    "codeHash": "0x5184eac82f0f217d14921454d67db58992a8471937c869f6c3e234c075fcd5ec",
+    "hashType": "type",
+    "args": "0x32b71a3f76101a0b093ff226eedb6cc866a1d45e07f10f2a08277c4ef6cdd5f32080"
+  },
+  "refundRecords": [
+    {
+      "event": 5,
+      "count": 5,
+      "open": "0x5e796256ea9edc10ad905a3f319932a369d86b0ed86fe3088dd2c233d15330ad",
+      "refund": "0x28ceec3b8960395eeb06cdfee8e847410a90d7ad836d70da0789f971bb2a7b1b",
+      "close": "0x9e854b76e1df947a54edd6be988f21a8c5032636165fba308a4da968d6093bfb"
+    }
+  ],
+  "missedCommitments": [
+    "0x0955b3cb8eec3a5410121a9b13741b6728f798188d9dcdbe8b3561a3579b08c2:0",
+    "0x96383f6f6133c76112cba10c6e236d1ae2964aff4aab8d6dc20b09c80c98c613:0"
+  ]
+}

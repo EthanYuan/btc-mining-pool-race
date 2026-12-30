@@ -6,7 +6,42 @@ English | [简体中文](README.zh-CN.md)
 
 Predict which registered payout group will receive at least 90% of the positive coinbase output total at Bitcoin height H. Only that block counts. Labels are informational. The registered scripts determine the result.
 
-> **Testnet PoC.** The VM, SDK and player can be checked locally. No Race contract is registered. Mainnet is for observation only.
+> **Testnet PoC.** The [recorded v4 deployment](docs/testnet3-runbook.md) runs on CKB testnet and Bitcoin Testnet3. Default builds use empty manifests. Mainnet is read-only.
+
+## Run the Playground locally
+
+Use Node.js 22.12+ (22.x), npm and GNU Make. From the repository root, run `make setup-js` once and again after a lockfile change. Then start the local player.
+
+```sh
+make setup-js
+npm --prefix apps/web run playground
+```
+
+Open the [local Playground](http://127.0.0.1:5173/?mode=playground&lang=en) on the port Vite prints. It uses simulated CKB and needs no wallet, node or operator. Stop with Ctrl+C. [Replay examples](apps/web/README.md#scripted-replays) include payouts, refunds and missed bets.
+
+Production builds exclude the Playground. Old practice links open the live lobby for the specified network, defaulting to Testnet3 for these links. They discard practice selections and never submit a bet.
+
+## Preview a full field locally
+
+After `make setup-js`, run this from the repository root.
+
+```sh
+npm --prefix apps/web run dev -- --host 127.0.0.1 --port 5186 --strictPort
+```
+
+Open the [16-horse preview](http://127.0.0.1:5186/track.html?size=16&lang=en). Switch between 2, 4, 5, 6, 8, 12, 16, 24 and 32 runners. The preview uses the lobby renderer and coinbase classifier with simulated blocks. It needs no wallet or node and stays out of the production build. [Try the camera and finish scenes](apps/web/README.md#preview-a-full-field-locally)
+
+## Start the operator
+
+For a new pool, follow the [SDK guide](race-sdk/README.md) to build a map, open a period and retain receipts. To renew a Ready pool you control, run `make setup`, `make preflight` and `node tools/race-operator/setup.mjs` from the repository root. Prepare isolated state and credentials using the [operator guide](tools/race-operator/README.md). Run `--init` only on first import.
+
+```bash
+ROOT="$PWD"
+cd "$HOME/.local/state/race-testnet3" || exit 1
+node "$ROOT/tools/race-operator/start.mjs" --check
+```
+
+After checking the output, use the same entry point with `--run-testnet3` to sign and broadcast. The [five test players](tools/race-npc/README.md) are optional and disabled by default. See the [settlement report](https://github.com/EthanYuan/btc-mining-pool-race/issues/45) and [browser wallet results](https://github.com/EthanYuan/btc-mining-pool-race/issues/45#issuecomment-7767678599).
 
 ## How a round works
 
@@ -34,6 +69,7 @@ Anyone can complete an eligible current-period settlement or refund. Only the or
 ## Limits you should know
 
 - **On testnet the result can be manipulated.** Mining a testnet block costs almost nothing, so anyone can mine the target block themselves. This proof of concept validates the flow: collecting, sealing, fetching proofs and settling.
+- Register 2–32 groups of mining payout scripts per period. The complete encoded map must fit in 4,096 bytes. [Check the map offline](race-sdk/README.md#check-the-pool-map-before-opening).
 - A period accepts up to 2,000 entries. The prize carries as one checked amount with no period limit. A later period accepts a fresh roster.
 - There is no catch-all option. A change of payout script can void this period. After a reorg, check the block at H again and use confirmed CKB outputs for actual payments.
 - Indexer lag, transaction conflicts or deliberate exclusion can leave out eligible bets. A report cannot establish intent or decide who should win a tie at the cap.
@@ -42,20 +78,42 @@ Anyone can complete an eligible current-period settlement or refund. Only the or
 
 The detailed design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): data structures, the rules for each transaction, what each rule stops, and the test cases. It is in Chinese for now; an English version will follow once the rules settle.
 
+## Using BTCC
+
+Race uses compact BTCC layout `0x01`. `cellCommitment({ outPoint, blockHash })` binds the original sealed Cell and its creation block. One exact match is sufficient, so several rounds may share a transaction. The contract separately checks the deadline and target block.
+
 ## Progress
 
 | Milestone | Status |
 | --- | --- |
 | Race v4 in CKB-VM | Opening, admission by block, displacement, sealing, SPV settlement, pending rescue, full and individual refunds, rollover and closure. Tests cover 2,000 entries. |
-| [TypeScript SDK and CLI](race-sdk/README.md) | CCC transaction builders, map generation, PSBT handoff and independent settlement. Six settlement cases are compared with real VM inputs and outputs. A live round requires deployment. |
-| [Network configuration](docs/deployment.md) | Separate public manifests, feed profiles and indexes for mainnet and testnet. Offline configuration checks work. Neither manifest lists a deployed Race contract. |
-| Operator and observers | [SQLite feed](apps/race-feed/README.md), policy-driven pool checks and an [independent omission report](tools/omission-report/README.md). |
-| [Blockrace](apps/web/README.md) | Testnet4, read-only mainnet and isolated Playground. UniSat transactions require a configured testnet. |
-| Player Q&A | Open Q&A in the header in Playground or on a network to check roster inclusion, results, payouts, carry and refunds. |
+| [TypeScript SDK and CLI](race-sdk/README.md) | CCC transaction builders, map generation, offline map size and hash checks, PSBT handoff and independent settlement. Six settlement cases are compared with real VM inputs and outputs. Testnet3 rounds include live dual-proof settlements. |
+| BTCC | The SDK and contract use the compact Cell reference. Race accepts a matching marker and checks the seal separately. |
+| [Network configuration](docs/deployment.md) | Bitcoin Testnet3 and Testnet4 share CKB testnet. Each has its own manifest, feed profile and index. All three profiles, including mainnet, support offline checks. The [Testnet3 v4 runbook](docs/testnet3-runbook.md) includes a verified code cell and 13-pool profile. See [transactions for 15 completed periods](https://github.com/EthanYuan/btc-mining-pool-race/issues/45). |
+| Operator and observers | [SQLite feed](apps/race-feed/README.md), policy-driven pool checks, Testnet3 commitments using up to four confirmed inputs and an [independent omission report](tools/omission-report/README.md). The operator resumes a timed-out refund from the request receipt even after it has spent the seal. The worker rechecks the canonical seal, resumes a bounded Bitcoin scan, and recovers expired reservations before continuing the two-step refund. The Testnet3 feed and operator can fail over between Esplora providers. The operator requires two independent confirmations for releasing reservations and validating a missing commitment's cutoff block. |
+| Public observer | [Reproduce the report](tools/omission-report/README.md#run-the-testnet3-observer-and-fee-report). The Testnet3 navigation links to the independent report. Expand the historical omission rate for counts and timing. Each race shows its own network fees and explains refunds for unmatched blocks. |
+| Help advance races | On Testnet3, players can preview and fund sealing, a Bitcoin commitment, settlement, a refund request or the final refund. The wallet pays the network fee. Opening and collection remain with the operator. Refunding races leave the live track and show whether the wait has ended. During the refund wait, the player shows the earliest refund time and only offers settlement when the proofs verify. |
+| Player time | Opening, closing and refund times use the browser time zone with its UTC offset. |
+| Candidate selection | Before each renewal without a carry, the operator skips the two newest blocks and ranks scripts over the preceding 96. It skips scripts paid alongside a selected candidate. A field has 2–32 horses. A carry preserves the original map. |
+| Browse horses | On desktop and mobile, fields over four offer sorting by stake share or number. Five or six horses start in number order. Larger fields start in descending order of admitted stake, with ties by number. Page with the desktop arrows or scroll vertically on mobile. Sorting preserves the pick, camera and stake. |
+| Race card | Shared labels distinguish the hit rate over the latest 12 Bitcoin blocks from the share of stakes admitted this period. Pick a horse to follow it and enter a stake. The compact wallet button shows the horse and amount on separate lines when ready to submit. Switching the camera alone leaves the pick intact. Tickets open by default, 20 per page. New Testnet3 periods without carry default to 2,000 entries, collected in batches of up to 64. |
+| Bitcoin replay | Each runner follows its registered script group. Replay up to 12 linked coinbase payments. Historical share affects pace, never settlement. |
+| Race results | Each payout names the winning horse and shows the paid amount from the settlement outputs. Refunded horses rest. The connected testnet address shows its available CKB. Tickets are rechecked after signing. |
+| Target block | The provisional Bitcoin observation shows the 90% threshold in satoshis and how far a single leading horse fell short. |
+| Live statistics | Compare registered scripts over 24, 72 or 144 linked Bitcoin blocks. The feed can reconnect the history when more than 12 blocks arrive between polls. Rank groups and players by confirmed results or actual prize receipts. The My bets tab keeps public lock queries separate. |
+| [Blockrace](apps/web/README.md) | Testnet3, Testnet4 and read-only mainnet share the live lobby. The Playground runs on the local development server only. The CCC wallet picker accepts fee-rate wrappers of the configured testnet client and verifies the selected account. |
+| [Operator](tools/race-operator/README.md) and [test players](tools/race-npc/README.md) | Stagger Testnet3 renewals, collect, seal, commit and settle. Test players and free faucet requests are opt-in. |
+| Schedule | Every card shows the BTC target height for that period. Search by height (e.g. `#5,416,576`), event or pool in both the local Playground and the live lobby. The feed stores event numbers. Pool letters follow watch order. Receipts retain the on-chain pool ID and period. Unplanned races are numbered by opening height. Live events stay together in a responsive six-column grid. Other events are paged. |
+| Bet receipts | Follow submissions into the roster by pool, period and Bet output. The ticket checks the Bitcoin commitment window before prompting the wallet. |
+| Track | All 2–32 horses share one course with distinct bilingual names and colours. Watch the full field, follow your tickets automatically or pin a number. A close-up brings the tracked horse forward and connects its name to its saddle number. All lanes run inside the far rail. Bitcoin blocks and coinbase payments shape the chase. CKB advances light the rail. Fullscreen, pause and reduced motion are available. Settlement alone determines payouts. |
+| Contract build | Check the deployed Testnet3 v4 code hash with Clang 18 on Ubuntu 24.04. |
+| Testnet3 renewals | Renew Ready pools independently and reserve distinct Bitcoin targets for active periods. The dedicated player build checks v4 wallet access. The chain status row shows refresh failures and the last verified time. Time zone tests accept both GMT and GMT+0 for UTC. |
+| Live tickets | Show available rounds first, distinguish full and closed rosters, share a pool and period link and check the stake before signing with the connected wallet. |
+| Player Q&A | Open Q&A in the header of the local Playground or live lobby to check roster inclusion, results, payouts, carry and refunds. |
 
 ## Contract checks
 
-Use Rust 1.100.0 as pinned in `rust-toolchain.toml` with rustfmt, Clippy and the RISC-V target, Python 3.11+, clang, GNU Make and Node.js 22.12+. Run `make setup` once. For existing clones containing both exact revisions, run `bash scripts/dependencies.sh /path/to/spv /path/to/ccc` first. Run `make preflight` offline to check the contracts, SDK, web app and profiles. The command writes RISC-V binaries, CKB code hashes and minimum code cell capacities to `build/preflight-testnet/`. For an unsigned ckb-cli recipe run `python3 scripts/preflight.py --lock-args PUBLIC_LOCK_ARGS` with the deployer's 20-byte public secp lock args. Inspect the recipe from that directory. No command above signs or deploys anything. Record verified on-chain outpoints and SPV identity only after deployment.
+Use Rust 1.100.0 as pinned in `rust-toolchain.toml` with rustfmt, Clippy and the RISC-V target, Python 3.11+, clang, GNU Make and Node.js 22.12+. Run `make setup` once. For existing clones containing both exact revisions, run `bash scripts/dependencies.sh /path/to/spv /path/to/ccc` first. Run `make preflight` offline to check the contracts, SDK, web app and profiles. The command writes RISC-V binaries, CKB code hashes and minimum code cell capacities to `build/preflight-testnet3/` for Testnet3 and `build/preflight-testnet/` for Testnet4. To prepare an unsigned ckb-cli recipe, use `python3 scripts/preflight.py --network testnet3 --lock-args PUBLIC_LOCK_ARGS` with the deployer's public 20-byte secp lock args. For Testnet4, use `--network testnet`. Inspect the recipe in the corresponding directory. No command above signs or deploys anything. Record verified on-chain outpoints and SPV identity only after deployment.
 
 ```sh
 rustup toolchain install --no-self-update
@@ -77,13 +135,15 @@ The contract, its Molecule schema and VM integration tests are in `contracts/rac
 contracts/race/      The contract; data definitions live here to begin with
 crates/race-judge/   Pool mapping, target block judging and reference payouts
 race-sdk/            CCC transaction builders, operator and settlement CLI
+tools/race-operator/ Testnet3 worker and separate read-only mainnet check
+tools/race-npc/      React player and CCC test signer
 apps/                Read-only feed and player page
 deployments/         Deployment info: networks, contract addresses, SPV instance
 ```
 
 ## Dependencies
 
-The [setup script](scripts/dependencies.sh) pins the [Rust verification crates and vectors](https://github.com/Chengxing-Alter-Ego/ckb-bitcoin-spv/tree/fd8ba4257020306c6bae466b0748bd1e42325de0/verification) and [CCC Bitcoin package](https://github.com/Chengxing-Alter-Ego/ccc/tree/28fac9297c862645996d7db9d7d90fe388b0c49a/packages/bitcoin). It compares the BTCC fixtures before building. Both revisions are on contribution forks.
+The [setup script](scripts/dependencies.sh) pins the [Rust verification crates and vectors](https://github.com/Chengxing-Alter-Ego/ckb-bitcoin-spv/tree/c1f8f3185f5842dc5566f1bb5cb054ff74c17ad0/verification) and [CCC Bitcoin package](https://github.com/Chengxing-Alter-Ego/ccc/tree/8e1cf6204a2ceac4396adadbf97dad34a8e6eff1/packages/bitcoin). It compares the BTCC fixtures before building.
 
 ## License
 

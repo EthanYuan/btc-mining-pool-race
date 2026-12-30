@@ -1,7 +1,11 @@
 import { checkNetwork, selectNetwork, type SourceConfig } from './networks.ts'
 import { readSnapshot, type Snapshot } from './feed.ts'
 
+export type SyncIssue = 'ckb' | 'expired' | 'syncing' | 'timeout' | 'network' | 'invalid' | 'mismatch' | 'http'
+
 type Connection = {
+  issue?: SyncIssue
+  httpStatus?: number
   status: Snapshot['status'] | 'loading' | 'offline' | 'syncing'
   data: Snapshot | null
 }
@@ -26,7 +30,13 @@ export function createTestnet(
       referrerPolicy: 'no-referrer',
     })
     if (!response.ok) {
-      if (response.status === 503 && (await response.json()).status === 'syncing') throw new Error('syncing')
+      if (response.status === 503) {
+        const body = await response.json().catch((error) => {
+          if (error instanceof SyntaxError) return null
+          throw error
+        })
+        if (body?.status === 'syncing') throw new Error('syncing')
+      }
       throw new Error(String(response.status))
     }
     return response.json() as Promise<unknown>
@@ -54,21 +64,30 @@ export function createTestnet(
     const controller = new AbortController()
     active = controller
     if (!current?.data) publish({ status: 'loading', data: null })
+    let received = false
     try {
       const raw = await get('snapshot', controller.signal)
+      received = true
       if (profile) checkNetwork(profile, raw)
       const data = readSnapshot(raw)
-      if (!controller.signal.aborted) publish({ status: data.status, data })
+      if (!controller.signal.aborted) {
+        const issue = data.status === 'stale' ? (data.now - data.checkedAt > 90 ? 'expired' : 'ckb') : undefined
+        publish({ status: data.status, data, issue })
+      }
     } catch (error) {
       if (controller.signal.aborted) return
       const data = current?.data ?? null
+      const message = error instanceof Error ? error.message : ''
+      const httpStatus = /^[45]\d\d$/.test(message) ? Number(message) : undefined
+      let issue: SyncIssue = 'network'
+      if (error instanceof Error && error.name === 'TimeoutError') issue = 'timeout'
+      else if (message === 'syncing') issue = 'syncing'
+      else if (httpStatus) issue = 'http'
+      else if (message === 'Wrong deployment' || message === 'Wrong network') issue = 'mismatch'
+      else if (received || error instanceof SyntaxError) issue = 'invalid'
       publish({
-        status: data
-          ? 'stale'
-          : error instanceof Error && error.message === 'syncing'
-            ? 'syncing'
-            : 'offline',
-        data,
+        status: data ? 'stale' : issue === 'syncing' ? 'syncing' : 'offline',
+        issue, httpStatus, data,
       })
     } finally {
       if (active === controller) {

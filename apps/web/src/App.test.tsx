@@ -3,12 +3,25 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import App from './App.tsx'
 import { GroupInfo } from './components/ui.tsx'
 import { copies, languages } from './copy/index.ts'
-import { source, playback as control, groups, withDemo } from './demo-test.tsx'
+import { source, playback as control, groups, lobby, withDemo } from './demo-test.tsx'
 
 describe.each(languages)('6.3: player page %s', (lang) => {
   afterEach(() => {
     control.restart()
     vi.unstubAllGlobals()
+  })
+  it('R-94: the Playground schedule labels every visible Bitcoin target', () => {
+    vi.stubGlobal('location', { search: '?lang=' + lang })
+    const view = renderToStaticMarkup(<App source={source} />)
+    const cards = view.split('class="room"').slice(1)
+    expect(cards.length).toBeGreaterThan(0)
+    for (const part of cards) {
+      const card = part.split('</button>')[0]
+      const item = lobby.find((x) => card.includes('data-id="' + x.event + '"'))
+      expect(item).toBeDefined()
+      expect(card).toContain(copies[lang].zh ? 'BTC 目标' : 'BTC target')
+      expect(card).toContain('#' + item!.height.toLocaleString('en-US'))
+    }
   })
   it('starts in the lobby with a labelled, address-first ticket', () => {
     vi.stubGlobal('location', { search: '?lang=' + lang })

@@ -9,6 +9,8 @@ struct Period {
     opened: u64,
     open_tx: String,
     seal: Option<String>,
+    sealed_ms: Option<u64>,
+    transactions: Vec<String>,
     closed: bool,
     roster: Vec<String>,
 }
@@ -139,12 +141,15 @@ fn replay(s: &Value) -> Result<Vec<Value>> {
                         opened: h,
                         open_tx: hash.clone(),
                         seal: None,
+                        sealed_ms: None,
+                        transactions: vec![],
                         closed: false,
                         roster: vec![],
                     },
                 );
             }
             let p = history.get_mut(&n).ok_or("unknown period")?;
+            p.transactions.push(hash.clone());
             if p.rules.config != r.config {
                 return Err("config changed within a period".into());
             }
@@ -178,6 +183,7 @@ fn replay(s: &Value) -> Result<Vec<Value>> {
                     if p.roster.is_empty() {
                         return Err("empty sealed roster".into());
                     }
+                    p.sealed_ms = Some(ms);
                     p.seal = Some(hash.clone());
                 }
             }
@@ -190,7 +196,14 @@ fn replay(s: &Value) -> Result<Vec<Value>> {
             {
                 return Err("missing round state".into());
             }
+            p.transactions.push(hash.clone());
             p.closed = true;
+        } else if !consumed.is_empty() && added == 0 {
+            // A refund shared across periods is charged once, to the earliest period.
+            let n = consumed.iter().map(|k| bets[k].period).min().unwrap();
+            if let Some(p) = history.get_mut(&n) {
+                p.transactions.push(hash.clone());
+            }
         } else if added == 0 && consumed.is_empty() {
             return Err("unrelated transaction or incomplete input history".into());
         }
@@ -209,6 +222,17 @@ fn replay(s: &Value) -> Result<Vec<Value>> {
         .collect()
 }
 
+pub(crate) fn band(ms: u64) -> usize {
+    match ms {
+        600_000.. => 0,
+        300_000.. => 1,
+        60_000.. => 2,
+        _ => 3,
+    }
+}
+fn distribution(counts: [(u64, u64); 4]) -> Value {
+    Value::Array(counts.into_iter().zip([600,300,60,0]).map(|((m,n),sec)|json!({"min_seconds":sec,"expected":n,"missed":m,"rate_percent":percentage(m,n)})).collect())
+}
 fn score(p: Period, bets: Vec<&Bet>, pool: &str, median: u64) -> Result<Value> {
     let sealed = p.seal.is_some();
     let status = if sealed {
@@ -221,9 +245,10 @@ fn score(p: Period, bets: Vec<&Bet>, pool: &str, median: u64) -> Result<Value> {
     let included = p.roster.iter().collect::<BTreeSet<_>>();
     let mut at = BTreeMap::<u64, Vec<&Bet>>::new();
     let mut evidence = vec![];
+    let mut lead = [(0, 0); 4];
     let mut late = 0;
     let mut invalid = 0;
-    let item = |b: &Bet, kind: &str| json!({"outpoint":b.point,"height":b.entry.born,"stake_shannons":b.entry.stake.to_string(),"choice":b.entry.choice,"status":kind});
+    let item = |b: &Bet, kind: &str| json!({"time_ms":b.ms,"outpoint":b.point,"height":b.entry.born,"stake_shannons":b.entry.stake.to_string(),"choice":b.entry.choice,"status":kind});
     for b in bets {
         if qualifies(b, &p) {
             at.entry(b.entry.born).or_default().push(b)
@@ -240,6 +265,7 @@ fn score(p: Period, bets: Vec<&Bet>, pool: &str, median: u64) -> Result<Value> {
     let (mut left, mut missed, mut ties, mut excess, mut low, mut high) =
         (p.rules.cap, 0usize, 0usize, 0usize, 0u128, 0u128);
     for group in at.values() {
+        let bucket = band(p.rules.close_ms - group[0].ms);
         let quota = left.min(group.len());
         left -= quota;
         let mut out = vec![];
@@ -252,6 +278,8 @@ fn score(p: Period, bets: Vec<&Bet>, pool: &str, median: u64) -> Result<Value> {
         }
         let deficit = quota.saturating_sub(group.len() - out.len());
         if sealed {
+            lead[bucket].0 += deficit as u64;
+            lead[bucket].1 += quota as u64;
             missed += deficit;
             out.sort_by_key(|b| b.entry.stake);
             low += out
@@ -288,7 +316,7 @@ fn score(p: Period, bets: Vec<&Bet>, pool: &str, median: u64) -> Result<Value> {
     }
     let measured = |v: Value| if sealed { v } else { Value::Null };
     Ok(
-        json!({"pool":pool,"operator":p.rules.operator,"period":p.rules.period,"target":p.rules.target,"open_tx":p.open_tx,"seal_tx":p.seal,"status":status,"eligible":eligible,"collected":included.len(),"expected":expected,"missed":measured(json!(missed)),"rate_percent":measured(percentage(missed as u64,expected as u64)),"missed_min_shannons":measured(json!(low.to_string())),"missed_max_shannons":measured(json!(high.to_string())),"late":late,"ineligible":invalid,"tie_excess":measured(json!(ties)),"other_excess":measured(json!(excess)),"evidence":evidence}),
+        json!({"transactions":p.transactions,"cutoff_ms":p.rules.close_ms,"scheduled_ms":p.rules.seal.checked_mul(1000).ok_or("seal overflow")?,"sealed_ms":p.sealed_ms,"lead":measured(distribution(lead)),"pool":pool,"operator":p.rules.operator,"period":p.rules.period,"target":p.rules.target,"open_tx":p.open_tx,"seal_tx":p.seal,"status":status,"eligible":eligible,"collected":included.len(),"expected":expected,"missed":measured(json!(missed)),"rate_percent":measured(percentage(missed as u64,expected as u64)),"missed_min_shannons":measured(json!(low.to_string())),"missed_max_shannons":measured(json!(high.to_string())),"late":late,"ineligible":invalid,"tie_excess":measured(json!(ties)),"other_excess":measured(json!(excess)),"evidence":evidence}),
     )
 }
 
@@ -309,7 +337,13 @@ pub fn summarize(s: &Value) -> Result<Value> {
         if !unique.insert(hash(&script(&p["type_script"])?)) {
             return Err("duplicate pool".into());
         }
-        let list = replay(&payload)?;
+        let mut list = replay(&payload)?;
+        for row in &mut list {
+            let i = unique.len() - 1;
+            if i < 26 {
+                row["pool_label"] = json!(((b'A' + i as u8) as char).to_string());
+            }
+        }
         for row in &list {
             if operator
                 .replace(row["operator"].clone())
@@ -337,8 +371,15 @@ pub fn summarize(s: &Value) -> Result<Value> {
             .map(|p| text(&p[field])?.parse::<u128>().map_err(Into::into))
             .sum::<Result<u128>>()
     };
-    let summary = json!({"missed":m,"expected":n,"rate_percent":percentage(m,n),"sealed":count("sealed"),"unsealed":count("unsealed"),"pending":count("pending"),"late":total("late"),"tie_excess":total("tie_excess"),"missed_min_shannons":amount("missed_min_shannons")?.to_string(),"missed_max_shannons":amount("missed_max_shannons")?.to_string()});
+    let mut lead = [(0, 0); 4];
+    for p in periods.iter().filter(|p| p["status"] == "sealed") {
+        for ((m, n), v) in lead.iter_mut().zip(array(&p["lead"])?) {
+            *m += u(&v["missed"])?;
+            *n += u(&v["expected"])?;
+        }
+    }
+    let summary = json!({"lead":distribution(lead),"missed":m,"expected":n,"rate_percent":percentage(m,n),"sealed":count("sealed"),"unsealed":count("unsealed"),"pending":count("pending"),"late":total("late"),"tie_excess":total("tie_excess"),"missed_min_shannons":amount("missed_min_shannons")?.to_string(),"missed_max_shannons":amount("missed_max_shannons")?.to_string()});
     Ok(
-        json!({"schema":1,"sample":s["sample"]==true,"operator":operator,"pools":unique,"genesis":id(&s["genesis"])?,"height":u(&s["height"])?,"block_hash":id(&s["block_hash"])?,"confirmations":u(&s["confirmations"])?,"summary":summary,"periods":periods}),
+        json!({"median_ms":s["median_ms"],"schema":1,"sample":s["sample"]==true,"operator":operator,"pools":unique,"genesis":id(&s["genesis"])?,"height":u(&s["height"])?,"block_hash":id(&s["block_hash"])?,"confirmations":u(&s["confirmations"])?,"summary":summary,"periods":periods}),
     )
 }

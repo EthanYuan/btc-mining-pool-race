@@ -5,7 +5,7 @@ import { copies, languages } from './copy/index.ts'
 import { Schedule } from './components/RoundHeader.tsx'
 import { withDemo, source as demoSource, lobby } from './demo-test.tsx'
 import { createDemoSource } from './data/sample/index.ts'
-import { testnet } from './data/testnet.ts'
+import { connectNetwork, testnet } from './data/testnet.ts'
 import { restoreReplay } from './lib/replay.ts'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -31,20 +31,34 @@ describe.each(languages)('6.3: player data isolation (%s)', (lang) => {
     )
     expect(html).toContain(t.disconnected)
     expect(html).not.toContain('#1048')
-    expect(html).toContain(t.enter)
-    expect(html).toContain('mode=playground')
+    expect(html).toContain(t.feed.retry)
+    expect(html).not.toContain(t.playground)
+    expect(html).not.toContain('mode=playground')
     expect(html).not.toContain('data-replay-trigger')
     expect(html).not.toContain('data-ticket')
     expect(html).not.toContain(t.reportExample)
   })
-  it('cannot initialize the feed when entering Playground directly', async () => {
-    vi.stubGlobal('location', { search: '?mode=playground&lang=' + lang })
+  it.each(['testnet', 'testnet3', 'mainnet'])('6.3: hides practice navigation on %s', (network) => {
+    const search = '?lang=' + lang + '&network=' + network
+    vi.stubGlobal('location', { search })
+    const html = renderToStaticMarkup(<App source={connectNetwork(search)} />)
+    expect(html).toContain(`<option value="${network}" selected=""`)
+    expect(html).toContain(t.feed.retry)
+    expect(html).not.toContain(t.playground)
+    expect(html).not.toContain('mode=playground')
+  })
+  it('6.3: opens a direct practice link offline with a return to Testnet3', async () => {
+    const search = '?mode=playground&network=testnet3&lang=' + lang
+    vi.stubGlobal('location', { search })
     const request = vi.fn()
     vi.stubGlobal('fetch', request)
     const { loadSource } = await import('./lib/mode.ts')
-    const source = await loadSource('?mode=playground&lang=' + lang)
+    const source = await loadSource(search)
     const off = source.subscribe(() => {})
-    expect(renderToStaticMarkup(<App source={source} />)).toContain(t.virtual)
+    const html = renderToStaticMarkup(<App source={source} />)
+    expect(html).toContain(t.virtual)
+    expect(html).toContain(t.leave)
+    expect(html).toContain(`href="?lang=${lang}&amp;network=testnet3"`)
     off()
     expect(request).not.toHaveBeenCalled()
   })

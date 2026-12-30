@@ -1,4 +1,4 @@
-import type { Output } from "@ckb-ccc/bitcoin";
+export { groupScripts } from "./selection.js";
 export type Observation = {
   phase: 0 | 1 | 2 | 3 | "new";
   count: number;
@@ -107,27 +107,4 @@ export async function scanStart(
     )
       return row.btc + 1;
   return first;
-}
-export function groupScripts(blocks: Output[][], limit: number) {
-  if (!Number.isInteger(limit) || limit < 2 || limit > 32)
-    throw Error("invalid option limit");
-  const scores = new Map<Output["script"], number>();
-  for (const outputs of blocks) {
-    const paid = new Map<Output["script"], bigint>();
-    let total = 0n;
-    for (const o of outputs)
-      if (o.amount > 0n) {
-        total += o.amount;
-        paid.set(o.script, (paid.get(o.script) ?? 0n) + o.amount);
-      }
-    for (const [script, amount] of paid)
-      if (amount * 10n >= total * 9n)
-        scores.set(script, (scores.get(script) ?? 0) + 1);
-  }
-  const result = Array.from(scores)
-    .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : a > b ? 1 : 0))
-    .slice(0, limit)
-    .map(([script]) => ({ name: "0x" as const, tags: [], scripts: [script] }));
-  if (result.length < 2) throw Error("insufficient payout groups");
-  return result;
 }

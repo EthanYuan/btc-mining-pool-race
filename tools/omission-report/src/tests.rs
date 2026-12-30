@@ -234,3 +234,41 @@ fn r135_large_reports_keep_small_nonzero_omissions_visible() {
     assert!(page.contains("&lt;0.01%") && page.contains("width:0.001%"));
     assert!(!page.contains("class=\"chain\""));
 }
+
+#[test]
+fn r135_lead_time_respects_capacity_and_cutoff() {
+    let mut s = snapshot();
+    s["events"][1]["time_ms"] = json!(13_000_000);
+    let r = summarize(&s).unwrap();
+    let bands = r["summary"]["lead"].as_array().unwrap();
+    assert_eq!(bands.len(), 4);
+    assert_eq!(
+        bands
+            .iter()
+            .map(|v| v["expected"].as_u64().unwrap())
+            .sum::<u64>(),
+        8
+    );
+    assert_eq!(
+        bands
+            .iter()
+            .map(|v| v["missed"].as_u64().unwrap())
+            .sum::<u64>(),
+        1
+    );
+    assert_eq!(r["periods"][1]["lead"][0]["expected"], 3);
+    assert!(r["periods"][2]["lead"].is_null());
+    assert!(r["periods"][0]["sealed_ms"].is_number());
+    assert!(render(&r).unwrap().contains("Bet lead time"));
+    for (ms, i) in [
+        (600_000, 0),
+        (599_999, 1),
+        (300_000, 1),
+        (299_999, 2),
+        (60_000, 2),
+        (59_999, 3),
+        (0, 3),
+    ] {
+        assert_eq!(crate::audit::band(ms), i);
+    }
+}

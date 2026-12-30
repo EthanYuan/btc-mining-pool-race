@@ -67,19 +67,19 @@ export function Details({
   close: () => void
   pick: (r: RoundView) => void
 }) {
-  const { lobby, players, groups, mappingBytes, mappingHash, network, demo } = usePlayer()
+  const { lobby, players, groups, mappingBytes, mappingHash, network } = usePlayer()
   const t = useCopy()
   const dest = lobby.find((x) => x.event === r.next)
   const source = lobby.find((x) => x.event === r.previousEvent)
   return (
     <Modal close={close} title={'#' + r.event + ' · ' + eventName(r, t.zh)}>
       <div className="kicker">
-        {network} · {t.stage[r.stage]} · {demo ? t.clock : t.sourceTime} {time(r.now, t.zh)} UTC
+        {network} · {t.stage[r.stage]} · {t.clock} {time(r.now, t.zh)}
       </div>
       <Line label={t.target}>#{num(r.height)}</Line>
       {r.stage === 'planned' ? (
         <>
-          <Line label={t.starts}>{time(r.opens, t.zh)} UTC</Line>
+          <Line label={t.starts}>{time(r.opens, t.zh)}</Line>
           <Rule r={t.forecast} />
         </>
       ) : (
@@ -176,7 +176,7 @@ export function Details({
           {r.outside.map((b) => (
             <BetLine key={b.outpoint} r={r} b={b} />
           ))}
-          <h3>{t.schedule} · UTC</h3>
+          <h3>{t.schedule}</h3>
           {(
             [
               [t.deadline, r.opens + 3600],

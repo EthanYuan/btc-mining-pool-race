@@ -1,0 +1,13 @@
+{
+  "name": "race-npc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test policy.test.mjs",
+    "start": "node dist/run.mjs"
+  },
+  "dependencies": {
+    "jsdom": "26.1.0"
+  }
+}

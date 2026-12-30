@@ -3,7 +3,7 @@ use bitcoin::{
     consensus::{deserialize, serialize},
     ScriptBuf,
 };
-use btc_ckb_commit::{digest, output_script, CellReference, Purpose};
+use btc_ckb_commit::{digest, output_script, CellReference, CellSuffix};
 use ckb_bitcoin_spv_prover::{BlockProofGenerator, DummyService};
 use ckb_bitcoin_spv_verifier::types::{
     core as spv, packed as proof,
@@ -57,7 +57,7 @@ fn evidence(reference: CellReference, map: Vec<u8>, fault: &str) -> (Bytes, Vec<
         .unwrap(),
     )
     .unwrap();
-    let mut script = output_script(&digest(&reference, Purpose::Seal));
+    let mut script = output_script(&digest(&reference, CellSuffix::Empty));
     if fault == "binding" {
         script[8] ^= 1
     }
@@ -218,8 +218,13 @@ fn run(action: &str, fault: &str) -> Result<u64, i8> {
         ]));
         Bytes::from(data)
     };
+    let batch = if action == "collect" && fault == "full" {
+        64
+    } else {
+        1
+    };
     let initial = if action == "collect" {
-        vec![]
+        roster[..n - batch].to_vec()
     } else if action == "evict" {
         vec![entry(&bob, if fault == "tie" { 42 } else { 43 })]
     } else {
@@ -232,7 +237,7 @@ fn run(action: &str, fault: &str) -> Result<u64, i8> {
         round(
             from,
             initial,
-            if action == "collect" { 0 } else { 40 },
+            if action == "collect" && n == 1 { 0 } else { 40 },
             S,
             false,
         ),
@@ -278,26 +283,26 @@ fn run(action: &str, fault: &str) -> Result<u64, i8> {
             ]),
         ]
         .concat();
-        let bet = ctx.create_cell(
-            typed(
-                &proxy,
-                Some(ty.clone()),
-                if fault == "stake" { S - 1 } else { S },
-            ),
-            data.into(),
-        );
         ctx.insert_header(bh.clone());
-        ctx.link_cell_with_block(bet.clone(), bh.hash(), 0);
+        for i in 0..batch {
+            let bet = ctx.create_cell(
+                typed(
+                    &proxy,
+                    Some(ty.clone()),
+                    if fault == "stake" { S - 1 } else { S },
+                ),
+                data.clone().into(),
+            );
+            ctx.link_cell_with_block(bet.clone(), bh.hash(), i);
+            tx = tx.input(inp(bet, 0));
+        }
         let fund = ctx.create_cell(
             typed(if fault == "owner" { &alice } else { &op }, None, S),
             Bytes::new(),
         );
-        tx = tx
-            .input(inp(bet, 0))
-            .header_dep(bh.hash())
-            .input(inp(fund, 0));
+        tx = tx.header_dep(bh.hash()).input(inp(fund, 0));
         if action == "collect" {
-            amount += S;
+            amount += S * batch as u64;
         }
     }
     if to == 3 {
@@ -476,7 +481,7 @@ fn proof_bound_results_and_pending_rescue() {
 
 #[test]
 fn maximum_roster_with_long_payout_locks() {
-    for a in ["seal", "request", "refund", "settle"] {
+    for a in ["collect", "seal", "request", "refund", "settle"] {
         run(a, "full").unwrap();
     }
 }

@@ -31,7 +31,16 @@ fn section_6_1_profiles_preserve_testnet_and_keep_distinct_indexes() {
     for field in ["ckbGenesis", "bitcoinGenesis", "fingerprint"] {
         assert_ne!(mainnet[field], testnet[field]);
     }
-    for profile in [testnet, mainnet] {
+    let three = check("config/feed.testnet3.example.json");
+    assert_eq!(three["network"], "Testnet3");
+    assert_eq!(three["ckbGenesis"], testnet["ckbGenesis"]);
+    assert_eq!(
+        three["bitcoinGenesis"],
+        "000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943"
+    );
+    assert_ne!(three["bitcoinGenesis"], testnet["bitcoinGenesis"]);
+    assert_ne!(three["fingerprint"], testnet["fingerprint"]);
+    for profile in [testnet, three, mainnet] {
         assert_eq!(profile["readOnly"], true);
         assert_eq!(profile["deploymentConfigured"], false);
     }

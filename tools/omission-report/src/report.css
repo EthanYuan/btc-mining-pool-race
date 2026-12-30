@@ -291,3 +291,22 @@ footer button{font-size:13px}
   .bet b{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Match the player palette while retaining a self-contained offline report. */
+:root{--bg:#0b0d10;--card:#15181d;--raised:#1d2127;--line:#2a2e35;--mint:#cefa40;--active:#202619;--orange:#ffb374}
+header{background:var(--bg)}
+.hero{min-height:206px;background:linear-gradient(110deg,#191e20,#202619);border-color:#353f22}
+.metric{padding:22px 0 22px 28px}
+.rate{font-size:clamp(50px,6vw,74px)}
+.distribution>div{height:18px;background:var(--mint)}
+.bands{margin:18px 0;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.bands h2{flex-wrap:wrap;justify-content:space-between}
+.bands p,.timing{color:var(--sub);line-height:1.8;font-size:13px;margin-top:8px}
+.bands a,.ref a{color:var(--mint);font-size:13px;word-break:break-word}
+.bands section{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.bands section div{display:grid;gap:4px;border-left:2px solid var(--line);padding-left:12px;color:var(--sub);font-size:13px}
+.bands section div:first-child{border-color:var(--mint)}
+.bands strong{font-size:21px;color:var(--text)}
+.bands .exceptions{display:flex;gap:8px 20px;flex-wrap:wrap;color:var(--orange)}
+.bands .exceptions a{color:var(--orange)}
+@media(max-width:680px){.bands section{grid-template-columns:1fr 1fr}.bands{padding:14px}.metric{padding:20px}.hero{min-height:auto}.rate{font-size:48px}}

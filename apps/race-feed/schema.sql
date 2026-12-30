@@ -59,3 +59,21 @@ CREATE TABLE IF NOT EXISTS changes (
 CREATE INDEX IF NOT EXISTS change_at ON changes(bet_id, height DESC, id DESC);
 CREATE INDEX IF NOT EXISTS change_height ON changes(height);
 PRAGMA user_version=1;
+-- Operator metadata survives a chain rewind. No event number enters a transaction.
+CREATE TABLE IF NOT EXISTS schedule (
+    event INTEGER PRIMARY KEY,
+    pool TEXT NOT NULL,
+    period TEXT NOT NULL,
+    opens INTEGER,
+    target INTEGER,
+    status TEXT NOT NULL CHECK(status IN ('planned','cancelled','observed','retracted')),
+    UNIQUE(pool,period)
+);
+CREATE TABLE IF NOT EXISTS opening_log (
+    event INTEGER NOT NULL REFERENCES schedule(event),
+    height INTEGER NOT NULL,
+    opening TEXT NOT NULL,
+    retracted INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(event, opening)
+);
+CREATE INDEX IF NOT EXISTS log_height ON opening_log(height);

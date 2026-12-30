@@ -1,6 +1,22 @@
+import { useRead } from '../data/useRead.ts'
+import { LiveTrends } from './LiveStats.tsx'
+import { FieldBar } from './FieldBar.tsx'
+import { missedCommitments } from '../../../../deployments/testnet3-v4/assistance.json'
+import { Assistance } from './Assistance.tsx'
+import { isPublicRace, refundStage } from '../lib/assist.ts'
+import { Intermission } from './Intermission.tsx'
+import { RoundCosts } from './Transparency.tsx'
+import { loadTickets, ownRunners, paidFinish, type Finish } from '../lib/finish.ts'
+import { formFor } from '../lib/form.ts'
+import { useReplay } from '../lib/useReplay.ts'
+import { BlockPlayback } from './BlockPlayback.tsx'
+import { useWallet } from '../walletContext.ts'
+import { confirmationText, kit, silk, targetMargin, type View } from '../lib/runners.ts'
+import { entryFits } from '../wallet.ts'
+import { SubmittedBets } from './SubmittedBets.tsx'
 import { RaceWallet } from './RaceWallet.tsx'
 import { canWrite } from '../wallet.ts'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { Activity, useEffect, useState, useMemo, useId } from 'react'
 import { useCopy } from '../copy/index.ts'
 import {
   isHash,
@@ -11,6 +27,7 @@ import {
   roundId,
   roundQuery,
   type BetScope,
+  type Plan,
   type RoundSummary,
   type Snapshot,
 } from '../data/feed.ts'
@@ -24,34 +41,15 @@ import {
   formatShare,
   timeFormats,
 } from '../lib/format.ts'
+import { poolCode, splitPeriods } from '../lib/poolLabels.ts'
 import { short } from '../lib/market.ts'
 import { eventName, time } from '../lib/names.ts'
-import { RaceWind } from './Motion.tsx'
-import { Icon } from './ui.tsx'
+import { ClockDigits, RaceWind } from './Motion.tsx'
+import { ScheduleStrip, type Card, type Filter } from './ScheduleStrip.tsx'
+import { Icon, Modal } from './ui.tsx'
 
 type Props = { source: TestnetSource; data: Snapshot }
 type Selected = Props & { r: RoundSummary }
-
-// Keep the last result on an outage, but never show it for a different
-// period, lock or page. Cancel pending reads on selection changes and exit.
-function useRead<T>(key: string | null, snapshot: Snapshot, load: (signal: AbortSignal) => Promise<T>) {
-  const [last, setLast] = useState<{ key: string; value?: T; failed: boolean }>()
-  const read = useEffectEvent(load)
-  useEffect(() => {
-    if (!key) return
-    const controller = new AbortController()
-    read(controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setLast({ key, value, failed: false })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setLast((prev) => ({ key, failed: true, value: prev?.key === key ? prev.value : undefined }))
-      })
-    return () => controller.abort()
-  }, [key, snapshot])
-  return last?.key === key ? last : undefined
-}
 
 function Pager({
   cursor,
@@ -84,19 +82,34 @@ function Pager({
   )
 }
 
-function label(r: RoundSummary, data: Snapshot, f: ReturnType<typeof useCopy>['feed']) {
+function label(r: RoundSummary, data: Snapshot, f: ReturnType<typeof useCopy>['feed'], enabled: boolean, now: number) {
   if (r.phase === 'sealed') return f.frozen
-  if (r.phase === 'refundPending') return f.pending
+  if (r.phase === 'refundPending')
+    return f[refundStage(r.requestAt, r.terms.refundWait, data.status === 'ready' ? data.ckb.medianMs : undefined)]
   if (r.phase !== 'open') return f.outcome[r.outcome]
-  if (data.now >= r.terms.sealDeadline) return f.eligible
-  if (data.now >= r.terms.betDeadline) return f.checking
-  return r.openingConfirmed ? f.active : f.awaiting
+  if (now >= r.terms.sealDeadline) return f.eligible
+  if (now >= r.terms.betDeadline) return f.checking
+  if (!r.openingConfirmed) return f.awaiting
+  if (r.count >= r.terms.maxBets) return f.full
+  if (now + 60 >= r.terms.betDeadline) return f.closing
+  if (!enabled || !r.terms.currentSpv || !r.openingRef || !r.mappingBytes || !r.termsHash)
+    return f.unavailable
+  if (!entryFits(r.height, data.bitcoin.height, r.terms.leadBlocks, now, r.terms.sealDeadline))
+    return f.noWindow
+  return f.active
 }
 
-export function Races({ source, data, stale }: Props & { stale: boolean }) {
+export function Races({ source, data, stale, trends }: Props & { stale: boolean; trends?: boolean }) {
   const t = useCopy(),
     f = t.feed
   const [selected, select] = useState('')
+  const [sent, record] = useState<Record<string, string[]>>({})
+  const params = new URLSearchParams(globalThis.location?.search)
+  const requested = params.get('pool')
+  const enabled = canWrite(
+    source.profile,
+    stale || data.status !== 'ready' || data.bitcoin.status !== 'ready',
+  )
   const [cursor, go] = useState<string | null>(null)
   const older = useRead(cursor, data, async (signal) => {
     const result = await source.page('rounds', cursor, signal)
@@ -104,207 +117,451 @@ export function Races({ source, data, stale }: Props & { stale: boolean }) {
   })
   const page = cursor ? older?.value : data.rounds
   const rounds = new Map<string, RoundSummary>()
-  if (!cursor) for (const r of data.lobby ?? []) rounds.set(roundId(r), r)
+  for (const r of data.lobby ?? []) rounds.set(roundId(r), r)
   for (const r of page?.items ?? []) rounds.set(roundId(r), r)
-  const list = [...rounds.values()],
-    r = rounds.get(selected) ?? list[0]
   const delayed = older?.failed || older?.value?.status === 'stale'
+  const [filter, setFilter] = useState<Filter>('all')
+  const [clock, tick] = useState({ at: data.now, elapsed: 0 })
+  useEffect(() => {
+    const start = performance.now()
+    const timer = setInterval(() => {
+      tick({ at: data.now, elapsed: Math.floor((performance.now() - start) / 1000) })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [data.now])
+  const now = data.now + (clock.at === data.now ? clock.elapsed : 0)
+  const status = (item: RoundSummary) => label(item, data, f, enabled && !delayed, now)
+  const { current, past } = splitPeriods([...rounds.values()])
+  current.sort((a, b) => Number(status(b) === f.active) - Number(status(a) === f.active))
+  const items: (RoundSummary | Plan)[] = [...current, ...data.plans, ...past]
+  const cards: Card[] = items.map((item) => {
+    const planned = 'opens' in item
+    const pool = poolCode(item.pool, data.pools)
+    const name = eventName({ pool, period: item.period }, t.zh)
+    const bucket = planned ? 'future' : item.outcome === 'waiting' ? 'live' : 'past'
+    const open = !planned && status(item) === f.active
+    return {
+      key: roundId(item),
+      event: item.event,
+      targetHeight: item.height,
+      bucket, name, open,
+      stage: planned ? 'planned' : open ? 'betting_open' : bucket === 'past' ? 'settled' : 'watch',
+      label: planned ? t.stage.planned : status(item),
+      title: (
+        <span className="pool-title">
+          <span className="pool-letter">{pool}</span>
+          {t.zh ? `池 · 第 ${item.period} 期` : `· Period ${item.period}`}
+        </span>
+      ),
+      search: pool + item.period + ' ' + roundId(item),
+      amount: planned ? time(item.opens, t.zh, false) : formatCkb(item.carry + item.fresh),
+    }
+  })
+  const visible = items.filter((_,i) => filter === 'all' || cards[i].bucket === filter)
+  const chosen = visible.find((item) => roundId(item) === selected)
+    ?? visible.find((item) => item.pool === requested && (!params.get('period') || params.get('period') === item.period))
+    ?? visible[0]
+  const r = chosen && 'phase' in chosen ? chosen : undefined
+  const { current: wallet } = useWallet()
+  const account = wallet?.lockHash
+  const scope = r ? [roundId(r), r.openingRef, account].join('/') : ''
+  const [camera, setCamera] = useState<{scope:string; view:View}>()
+  const view = camera?.scope === scope ? camera.view : 'auto'
+  const follow = (view:View) => setCamera({scope, view})
+  // Public pages are scoped to the round. Compare the connected lock only in memory.
+  const tickets = useRead(!stale && !delayed && r && (r.outcome === 'prize' || account)
+    ? [data.genesis,roundId(r),r.roundRef,r.settlement].join('/') : null, data, signal => loadTickets(r!,source,signal), true)
+  const rows = tickets?.failed ? undefined : tickets?.value
+  const result = rows && r ? paidFinish(r, rows) : undefined
+  const mine = useMemo(() => rows ? ownRunners(rows, account) : [], [rows, account])
+  const pick = (key: string) => {
+    const item = items.find((x) => roundId(x) === key)
+    if (!item) return
+    select(key)
+    const url = new URL(window.location.href)
+    url.searchParams.set('pool', item.pool)
+    url.searchParams.set('period', item.period)
+    window.history.replaceState(null, '', url)
+  }
+  const empty = filter === 'future' ? (t.zh ? '暂无已登记的开局计划' : 'No scheduled openings')
+    : filter === 'live' ? f.noCurrent : f.noResults
   return (
     <>
-      <section className="schedule" aria-label={f.history}>
-        <div className="flex spaced">
-          <b>{f.history}</b>
+      <ScheduleStrip
+        items={cards}
+        selected={chosen && roundId(chosen)}
+        filter={filter}
+        setFilter={(next) => {
+          setFilter(next)
+          if (next !== 'all' && chosen && cards.find((x) => x.key === roundId(chosen))?.bucket !== next) {
+            const first = cards.find((x) => x.bucket === next)
+            if (first) pick(first.key)
+          }
+        }}
+        pick={pick}
+        empty={empty}
+      >
+        {(filter === 'past' || filter === 'all') && (
           <Pager
             cursor={cursor}
             next={page?.nextCursor ?? null}
             restarted={older?.value?.restarted}
             go={go}
           />
-        </div>
-        {delayed && (
-          <p className="warning" role="status">
-            {f.failed}
-          </p>
         )}
+        {delayed && <p className="warning" role="status">{f.failed}</p>}
         {cursor && !older && <p role="status">{f.loadingPage}</p>}
-        {cursor && page && (
-          <small>
-            {f.snapshot} #{formatInt(page.at.height)}
-          </small>
-        )}
-        <div className="strip">
-          {list.map((item) => (
-            <button
-              key={roundId(item)}
-              className="room"
-              aria-pressed={item === r}
-              onClick={() => select(roundId(item))}
-            >
-              <span className="status">
-                <i />
-                {label(item, data, f)}
-              </span>
-              <b>{eventName({ pool: short(item.pool, 4), period: item.period }, t.zh)}</b>
-              <small>{formatCkb(item.carry + item.fresh)}</small>
-            </button>
-          ))}
-        </div>
-      </section>
-      {r && <Round key={roundId(r)} {...{ r, source, data }} stale={stale || !!delayed} />}
+        {cursor && page && <small>{f.snapshot} #{formatInt(page.at.height)}</small>}
+      </ScheduleStrip>
+      {trends && chosen && (r
+        ? <LiveTrends key={roundId(r) + r.openingRef} {...{r,source,data}} stale={stale || !!delayed} />
+        : <p role="status">{t.zh ? '开局后才有本场地址组，请选择已开局的比赛。' : 'Choose an opened race to see its groups.'}</p>)}
+      <Activity mode={trends ? 'hidden' : 'visible'}>
+      {enabled && !delayed && isPublicRace(source.profile, data) && data.lobby && !data.lobby.some(item => status(item) === f.active) && (
+        <Intermission data={data} />
+      )}
+      {chosen && (
+        <Track
+          key={'track:'+roundId(chosen)}
+          {...{mine,view,follow}}
+          profile={r && status(r) === f.active && enabled && !delayed ? source.profile : undefined}
+          onSent={(id) => r && record((prev) => ({ ...prev, [roundId(r)]: [id, ...(prev[roundId(r)] ?? [])] }))}
+          result={result} item={chosen} data={data} stale={stale || !!delayed} now={now}
+          state={r ? status(r) : t.stage.planned}
+          nearby={items.filter((x) => x.pool === chosen.pool)}
+          jump={(key) => { setFilter('all'); pick(key) }}
+        />
+      )}
+      {r && (
+        <Round
+          key={'round:'+roundId(r)}
+          {...{ r, source, data, result }}
+          state={status(r)}
+          stale={stale || !!delayed}
+          hashes={sent[roundId(r)] ?? []}
+        />
+      )}
+      </Activity>
     </>
   )
 }
 
-function Round({ r, data, source, stale }: Selected & { stale: boolean }) {
-  const t = useCopy(),
-    f = t.feed
-  const [expanded, expand] = useState(false)
-  const [tickets, showTickets] = useState(false)
-  const roster = useRead(expanded ? r.roundRef : null, data, async (signal) =>
-    readRoster(await source.get('round?' + roundQuery(r), signal), r),
-  )
-  const finished = r.outcome !== 'waiting'
+function Track({ item, result, data, stale, state, now, nearby, jump, mine, view, follow, profile, onSent }: {
+  profile?: TestnetSource['profile']
+  onSent: (hash: string) => void
+  mine: number[]
+  view: View
+  follow: (value:View) => void
+  item: RoundSummary | Plan
+  result?: Finish
+  data: Snapshot
+  stale: boolean
+  state: string
+  now: number
+  nearby: (RoundSummary | Plan)[]
+  jump: (key: string) => void
+}) {
+  const t = useCopy(), f = t.feed
+  const [details, show] = useState(false)
+  const pool = poolCode(item.pool, data.pools)
+  const name = eventName({ pool, period: item.period }, t.zh)
+  const title = (item.event ? '#' + item.event + ' / ' : '') + name
+  const link = (delta: number) => {
+    const target = nearby.find((x) => BigInt(x.period) === BigInt(item.period) + BigInt(delta))
+    if (!target) return null
+    return (
+      <button className="feed-action" onClick={() => { show(false); jump(roundId(target)) }}>
+        {delta < 0 ? (t.zh ? '上一期' : 'Previous') : (t.zh ? '下一期' : 'Next')}
+        {target.event && ' #' + target.event} · {eventName({pool,period:target.period},t.zh)}
+      </button>
+    )
+  }
+  const r = 'phase' in item ? item : undefined
+  const active = state === f.active
+  const [paused, pause] = useState(false)
+  const form = useMemo(() => formFor(r?.groups ?? [], !r || stale ? [] : data.bitcoin.trail),[r,stale,data.bitcoin.trail])
+  const refundPending = r?.phase === 'refundPending'
+  const missed = !!r?.openingRef && missedCommitments.includes(r.openingRef)
+  const finished = !!r && (r.outcome !== 'waiting' || refundPending)
+  const replay = useReplay(form,paused||finished)
+  const finish = finished ? (result?.winner ?? 'pasture') : undefined
+  const paidLabel=result ? (t.zh ? (result.winner+1)+' 号 '+silk(result.winner,true)+' 夺冠' : '#'+(result.winner+1)+' '+silk(result.winner,false)+' wins') : undefined
+  const field = r ? { mine, view, rates: form.rates, hit: finished ? null : form.hits[replay.index] ?? null } : undefined
   return (
     <>
-      <section className="hero" data-stale={stale} aria-label={t.total}>
+      <section
+        className="hero"
+        data-round={roundId(item)}
+        data-open={active}
+        data-stale={stale}
+        aria-label={t.total}
+      >
         <div className="art" />
-        {!stale && !finished && <RaceWind />}
+        <RaceWind
+          key={roundId(item)+'/'+(finish??'live')}
+          field={field}
+          follow={follow}
+          finish={finish}
+          resultLabel={finished ? paidLabel ?? state : undefined}
+          onPause={pause}
+          replayHeight={finished ? undefined : form.blocks[replay.index]?.height}
+          ckb={!finished && !stale && data.status === 'ready' ? data.ckb.height : undefined}
+          btc={!finished && !stale && data.bitcoin.status === 'ready' ? data.bitcoin.height : undefined}
+          art={!finished && !stale && data.bitcoin.status === 'ready' ? data.bitcoin.art : undefined}
+        />
         <div className="speed" />
         <div className="hero-content">
           <div className="eyebrow">
-            <span className="status">
-              <i />
-              {label(r, data, f)}
-            </span>
-            <span>{eventName({ pool: short(r.pool, 5), period: r.period }, t.zh)}</span>
+            <span className="status"><i />{state}</span>
+            <button onClick={() => show(true)}>{title} <Icon name="right" size={14} /></button>
           </div>
-          <h1>{finished ? f.pastPot : t.total}</h1>
-          <div className="jackpot">
-            <span>{ckbValue(r.fresh + r.carry)}</span>
-            <em>CKB</em>
-          </div>
-          <div className="split">
-            {t.carried} <b>{formatCkb(r.carry)}</b>
-            <i>+</i>
-            {t.fresh} <b>{formatCkb(r.fresh)}</b>
-          </div>
+          {r?.outcome === 'refund' && !missed && (
+            <div className="refund-reason">
+              {r.noMatch
+                ? (t.zh ? '没有参赛矿池命中目标区块，本场下注已全额退回。' : 'No participating pool matched the target block. All bets were refunded in full.')
+                : r.requestAt !== null
+                  ? (t.zh ? '退款等待期结束时仍未完成结算，本场下注已全额退回。' : 'The refund wait ended without settlement. All bets were refunded in full.')
+                  : f.refundNote}
+            </div>
+          )}
+          {(refundPending || (missed && r?.outcome === 'refund')) && (
+            <div className="refund-reason">
+              {missed
+                ? refundPending
+                  ? (t.zh ? 'BTC 封盘承诺未能按时确认，整局退款申请已确认。' : 'The Bitcoin commitment missed its deadline. The refund request is confirmed.')
+                  : (t.zh ? 'BTC 封盘承诺未能按时确认，本场下注已全额退回。' : 'The Bitcoin commitment missed its deadline. All bets were refunded in full.')
+                : (t.zh ? '截止时仍未完成结算，整局退款申请已确认。' : 'The settlement deadline passed. The refund request is confirmed.')}
+              {refundPending && r.requestAt !== null && state === f.refundWaiting && (
+                <>
+                  <span>{t.zh ? '最早可退款时间' : 'Earliest refund'} · {time(r.requestAt + r.terms.refundWait, t.zh)}</span>
+                  <span>{t.zh ? '等待期间无需操作。若有有效证明，仍可结算。' : 'No action needed. Valid proofs can still settle this race.'}</span>
+                </>
+              )}
+              {refundPending && state === f.refundDue && (
+                <span>{t.zh ? '等待期已结束，退款交易尚未确认。' : 'The wait is over. The refund transaction is still unconfirmed.'}</span>
+              )}
+            </div>
+          )}
+          <h1 className={result ? 'winning-name' : undefined}>{paidLabel ?? (!r ? t.starts : r.outcome !== 'waiting' ? f.pastPot : t.total)}</h1>
+          {'opens' in item ? (
+            <>
+              <div className="jackpot date"><span>{time(item.opens, t.zh)}</span></div>
+              <div className="split">{t.zh ? '仅为预告，等待开局交易确认' : 'Planned start. Entry requires a confirmed opening.'}</div>
+            </>
+          ) : (
+            <>
+              <div className="jackpot">
+                <span>{ckbValue(result?.paid ?? (item.fresh + item.carry))}</span><em>CKB</em>
+              </div>
+              {result ? <div className="split podium-stats">
+                <b>{t.zh ? result.tickets+' 笔中奖' : result.tickets+' winning tickets'}</b><i>·</i>
+                {t.zh?'原奖池':'Gross pot'} <b>{formatCkb(item.fresh+item.carry)}</b>
+              </div> : <div className="split">
+                {t.carried} <b>{formatCkb(item.carry)}</b><i>+</i>
+                {t.fresh} <b>{formatCkb(item.fresh)}</b>
+              </div>}
+            </>
+          )}
           <div className="meta">
-            <span>
-              <Icon name="block" size={16} />
-              {t.target} <b>#{formatInt(r.height)}</b>
-            </span>
-            <span>
-              {t.roster}{' '}
-              <b>
-                {r.count} / {r.terms.maxBets}
-              </b>
-            </span>
+            {active && r && (
+              <span className="countdown">
+                <Icon name="clock" size={16} />{t.zh ? '可提交时间' : 'Submit within'}
+                <ClockDigits seconds={r.terms.betDeadline - now - 60} />
+              </span>
+            )}
+            <span><i className="target-coin" aria-label="Bitcoin">₿</i>{t.target} <b>#{formatInt(item.height)}</b></span>
+            {r && (
+              <span>{t.zh ? '已入围' : 'Admitted'} <b>{formatInt(r.count)}{t.zh && ' 注'}</b>
+                {active && r.terms.maxBets - r.count <= 5 && (t.zh ? ' · 仅剩 ' + (r.terms.maxBets - r.count) + ' 注' : ' · ' + (r.terms.maxBets - r.count) + ' left')}
+              </span>
+            )}
           </div>
         </div>
       </section>
-      <div className="arena-grid">
-        <div className="live-stack">
-          <section className="panel feed-panel">
-            <h2>{f.scripts}</h2>
-            {r.groups.map((group, i) => (
-              <div key={i} className="feed-group">
-                <div className="feed-pair">
-                  <b>
-                    {f.option} {i + 1}
-                  </b>
-                  <strong>{formatCkb(r.stakes[i])}</strong>
-                </div>
-                {group.scripts.map((s) => (
-                  <code key={s}>{s}</code>
-                ))}
-                <small>{group.name}</small>
-              </div>
-            ))}
-          </section>
-          <details className="panel feed-panel" onToggle={(e) => expand(e.currentTarget.open)}>
-            <summary>
-              {t.roster} · {r.count} <Icon name="down" size={16} />
-            </summary>
-            {roster?.failed && <p role="status">{f.rosterFailed}</p>}
-            {!roster && expanded && <p role="status">{f.loadingPage}</p>}
-            {roster?.value?.map((point, i) => (
-              <code key={point}>
-                {i + 1}. {point}
-              </code>
-            ))}
-          </details>
-          <details className="panel feed-panel" onToggle={(e) => showTickets(e.currentTarget.open)}>
-            <summary>
-              {f.list} <Icon name="down" size={16} />
-            </summary>
-            {tickets && <BetList stale={stale} key={r.roundRef} source={source} data={data} scope={r} />}
-          </details>
-        </div>
-        <aside className="live-stack">
-          {canWrite(source.profile, stale || data.status !== 'ready' || data.bitcoin.status !== 'ready') &&
-            r.phase === 'open' &&
-            r.openingConfirmed &&
-            r.terms.currentSpv &&
-            r.count < r.terms.maxBets &&
-            data.now + 60 < r.terms.betDeadline && <RaceWallet key={r.roundRef} round={r} />}
-          <section className="panel feed-panel">
-            <h2>{t.funds}</h2>
-            <strong>{f.outcome[r.outcome]}</strong>
-            {r.fee !== null && (
-              <p>
-                {t.commission} · {formatCkb(r.fee)}
-              </p>
-            )}
-            {finished && (
-              <p>
-                {f.retained} · {formatCkb(r.remainingCarry)}
-              </p>
-            )}
-            {r.settlement && <code>{r.settlement}</code>}
-            <small>{t.readOnly}</small>
-          </section>
-          <Target {...{ r, data, source }} stale={stale} />
-          <section className="panel feed-panel">
-            <h2>{t.status}</h2>
-            <p>
-              {f.confirms} · {r.openingConfirmations} / {data.confirmations}
-            </p>
-            <p>
-              {t.deadline} · {time(r.terms.betDeadline, t.zh)} UTC
-            </p>
-            <p>
-              {f.seal} · {time(r.terms.sealDeadline, t.zh)} UTC
-            </p>
-            <p>
-              {t.resultAt} · {time(r.terms.resultDeadline, t.zh)} UTC
-            </p>
-            {r.sealedAt !== null && (
-              <p>
-                {t.sealTx} · {time(r.sealedAt, t.zh)} UTC
-              </p>
-            )}
-            {r.requestAt !== null && (
+      {r && <FieldBar follow={follow} key={r.openingRef ?? roundId(r)} r={r} form={form} view={view} mine={mine} profile={profile ?? undefined} sent={onSent} />}
+      {!paused && !finished && <BlockPlayback form={form} replay={replay} />}
+      {details && (
+        <Modal title={title} close={() => show(false)}>
+          <div className="event-info">
+            <p>{state} · {t.target} #{formatInt(item.height)}</p>
+            <b>{t.zh ? '链上奖池 ID' : 'On-chain pool ID'}</b><code>{item.pool}</code>
+            {r && (
               <>
-                <p>
-                  {t.confirmedAt} · {time(r.requestAt, t.zh)} UTC
-                </p>
-                <p>
-                  {f.wait} · {timeFormats(t.zh ? 'zh-CN' : 'en').duration(r.terms.refundWait)}
-                </p>
+                <p>{t.carried} {formatCkb(r.carry)} · {t.fresh} {formatCkb(r.fresh)}</p>
+                <p>{(t.zh ? '已入围' : 'Admitted')} {formatInt(r.count)}{t.zh && ' 注'}</p>
+                <p>{t.deadline} <time dateTime={new Date(r.terms.betDeadline * 1000).toISOString()} title={new Date(r.terms.betDeadline * 1000).toUTCString()}>{time(r.terms.betDeadline, t.zh)}</time></p>
+                {active && <p>{t.zh ? '页面提前 60 秒停止提交，给交易确认留出时间。' : 'Submission closes 60 seconds early to allow for confirmation.'}</p>}
+                {r.openingRef && <><b>{t.zh ? '开局输出' : 'Opening output'}</b><code>{r.openingRef}</code></>}
+                <b>{f.opening}</b><code>{r.roundRef}</code>
               </>
             )}
-            <p>
-              {f.minimum} · {formatCkb(r.terms.minStake)}
-            </p>
-            <p>
-              {t.operatorFee} · {formatBps(r.terms.rakeBps)}
-            </p>
-            {!r.terms.currentSpv && <p className="status">{f.oldSpv}</p>}
-            <small>{f.pool}</small>
-            <code>{r.pool}</code>
-            <small>{f.opening}</small>
-            <code>{r.roundRef}</code>
+            {link(-1)}{link(1)}
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
+
+
+function Round({
+  result,
+  r,
+  data,
+  source,
+  stale,
+  hashes,
+  state,
+}: Selected & {
+  result?: Finish
+  stale: boolean
+  hashes: string[]
+  state: string
+}) {
+  const t = useCopy(),
+    f = t.feed
+  const roster = useRead(hashes.length ? r.roundRef : null, data, async (signal) =>
+    readRoster(await source.get('round?' + roundQuery(r), signal), r),
+  )
+  const [showBets, toggleBets] = useState(true)
+  const ticketsId = useId()
+  const finished = r.outcome !== 'waiting'
+  const missedBeforeSeal = !finished && r.phase === 'open' && !stale && data.bitcoin.status === 'ready' &&
+    data.bitcoin.height !== null && r.terms.leadBlocks !== undefined && data.bitcoin.height >= r.height - r.terms.leadBlocks
+  return (
+    <>
+      <div className="round-trace" role="status">
+        <b>{state}</b>
+        <span>
+          {eventName({ pool: poolCode(r.pool, data.pools), period: r.period }, t.zh)} · {formatCkb(r.fresh + r.carry)} ·{' '}
+          {(t.zh ? '已入围' : 'Admitted')} {formatInt(r.count)}{t.zh && ' 注'}
+        </span>
+        <a
+          href={
+            'https://' +
+            (source.profile?.mainnet ? '' : 'pudge.') +
+            'explorer.nervos.org/transaction/' +
+            r.roundRef.split(':')[0]
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t.zh ? '查看链上交易' : 'View transaction'} ↗
+        </a>
+      </div>
+      <Assistance {...{r, data, stale}} profile={source.profile} />
+      <div className="arena-grid">
+        <div className="live-stack">
+          <section className="race-book panel feed-panel" aria-label={f.list}>
+            {finished && <div role="status" className="finish-board" data-kind={result ? 'prize':r.outcome}>
+              {result ? <>
+                <span className="champion-medal" aria-hidden="true">{result.winner+1}</span>
+                <div>
+                  <small>{t.zh?'冠军':'Winner'} · BTC #{formatInt(r.height)}</small>
+                  <strong>{t.zh ? (result.winner+1)+' 号 '+silk(result.winner,true) : '#'+(result.winner+1)+' '+silk(result.winner,false)}</strong>
+                </div>
+                <div className="prize-total">
+                  <small>{t.zh ? result.tickets+' 笔中奖 · 共分得' : result.tickets+' winning tickets · Paid'}</small>
+                  <strong>{formatCkb(result.paid)}</strong>
+                </div>
+              </> : <div>
+                <strong>{f.outcome[r.outcome]}</strong>
+                <span>{r.outcome==='prize' ? (t.zh?'正在核对结算交易的收款输出':'Checking settlement outputs') :
+                  r.outcome==='carry' ? (t.zh?'无人押中，滚入下一期 ':'No winning ticket. Carried forward ')+formatCkb(r.remainingCarry) :
+                  r.outcome==='cancelled' ? f.cancelNote :
+                  (r.requestAt!==null ? (t.zh?'退款申请后已退回入围本金 ':'Admitted stakes returned after a refund request ') :
+                    (t.zh?'目标块未命中登记脚本，退回本金 ':'No script matched. Stakes returned '))+formatCkb(r.fresh)}
+                </span>
+              </div>}
+            </div>}
+            <button type="button" className="slip-toggle" aria-expanded={showBets} aria-controls={ticketsId}
+              onClick={() => toggleBets(!showBets)}>
+              <b>{t.zh ? '逐笔注单' : 'Ticket details'}</b>
+              <span>{showBets ? (t.zh ? '收起' : 'Hide') : (t.zh ? '展开' : 'Show')} <Icon name="down" size={14} /></span>
+            </button>
+            <div className="round-tickets" id={ticketsId} hidden={!showBets}>
+              {showBets && <BetList stale={stale} source={source} data={data} scope={r} />}
+            </div>
           </section>
+        </div>
+        <aside className="live-stack">
+          <RoundCosts {...{ r, data, stale }} />
+          <SubmittedBets
+            hashes={hashes}
+            roster={stale || roster?.failed ? undefined : roster?.value}
+            closed={r.phase !== 'open'}
+          />
+          <div className="round-summary panel">
+            <section className="feed-panel">
+              <h2>{t.funds}</h2>
+              <strong>{finished ? f.outcome[r.outcome] : state}</strong>
+              {missedBeforeSeal && <p role="status">{t.zh ? '封盘前已错过 BTC 承诺窗口。最早可申请退款' : 'The commitment window closed before sealing. Earliest refund request'} · {time(r.terms.resultDeadline,t.zh)}</p>}
+              {!finished && r.phase === 'open' && (
+                <p>
+                  {(t.zh ? '已入围' : 'Admitted')} · {formatInt(r.count)}{t.zh && ' 注'}
+                </p>
+              )}
+              {r.fee !== null && !(data.network === 'Testnet3' && r.observer?.genesis === data.genesis) && (
+                <p>
+                  {t.commission} · {formatCkb(r.fee)}
+                </p>
+              )}
+              {finished && (
+                <p>
+                  {f.retained} · {formatCkb(r.remainingCarry)}
+                </p>
+              )}
+              {r.outcome === 'cancelled' && <p>{f.cancelNote}</p>}
+              {r.outcome === 'refund' && <p>{f.refundNote}</p>}
+              {r.settlement && <code>{r.settlement}</code>}
+              {!canWrite(source.profile, false) && <small>{t.readOnly}</small>}
+            </section>
+            <Target {...{ r, data, source }} stale={stale} />
+            <section className="feed-panel">
+              <h2>{t.status}</h2>
+              <p>
+                {confirmationText(r.openingConfirmations, data.confirmations, t.zh)}
+              </p>
+              <p>
+                {t.deadline} · <time dateTime={new Date(r.terms.betDeadline * 1000).toISOString()} title={new Date(r.terms.betDeadline * 1000).toUTCString()}>{time(r.terms.betDeadline, t.zh)}</time>
+              </p>
+              <p>
+                {f.seal} · {time(r.terms.sealDeadline, t.zh)}
+              </p>
+              <p>
+                {t.resultAt} · {time(r.terms.resultDeadline, t.zh)}
+              </p>
+              {r.sealedAt !== null && (
+                <p>
+                  {t.sealTx} · {time(r.sealedAt, t.zh)}
+                </p>
+              )}
+              {r.requestAt !== null && (
+                <>
+                  <p>
+                    {t.confirmedAt} · {time(r.requestAt, t.zh)}
+                  </p>
+                  <p>
+                    {f.wait} · {timeFormats(t.zh ? 'zh-CN' : 'en').duration(r.terms.refundWait)}
+                  </p>
+                </>
+              )}
+              <p>
+                {f.minimum} · {formatCkb(r.terms.minStake)}
+              </p>
+              <p>
+                {t.operatorFee} · {formatBps(r.terms.rakeBps)}
+              </p>
+              {!r.terms.currentSpv && <p className="status">{f.oldSpv}</p>}
+              <details className="race-chain">
+                <summary>{t.zh ? '链上详情' : 'On-chain details'} <Icon name="down" size={14} /></summary>
+                <small>{f.poolId}</small><code>{r.pool}</code>
+                <small>{t.zh ? '开局交易' : 'Opening transaction'} · {r.openingConfirmations} {t.zh ? '个确认' : 'confirmations'}</small>
+                {r.openingRef && <code>{r.openingRef}</code>}
+                <small>{f.opening}</small><code>{r.roundRef}</code>
+              </details>
+            </section>
+          </div>
         </aside>
       </div>
     </>
@@ -321,27 +578,39 @@ function Target({ r, data, source, stale }: Selected & { stale: boolean }) {
   )
   const block = result?.value
   return (
-    <section className="panel feed-panel">
+    <section className="feed-panel">
       <h2>
         {t.target} · #{formatInt(r.height)}
       </h2>
       {!available || result?.failed ? (
         <p role="status">{f.noTarget}</p>
       ) : waiting || block === null ? (
-        <p>{t.waitingBlock}</p>
+        <p>
+          {t.waitingBlock}
+          {waiting && data.bitcoin.height !== null && (
+            <strong>
+              {' '}
+              ·{' '}
+              {t.zh
+                ? '还差 ' + (r.height - data.bitcoin.height) + ' 块'
+                : r.height - data.bitcoin.height + ' blocks to go'}
+            </strong>
+          )}
+        </p>
       ) : !block ? (
         <p>{f.checkingBlock}</p>
       ) : (
         <>
           <strong>
-            {t.provisional} · {block.hit === null ? t.noResult : f.option + ' ' + (block.hit + 1)}
+            {t.provisional} · {block.hit === null ? t.noResult : silk(block.hit,t.zh) + ' #' + (block.hit + 1)}
           </strong>
           <p>
-            {t.depth} · {block.depth} / {r.terms.resultDepth}
+            {t.depth} · {block.depth >= r.terms.resultDepth ? (t.zh ? '已达标' : 'Reached') : (r.terms.resultDepth - block.depth) + (t.zh ? ' 块后达标' : ' more blocks')}
           </p>
+          <p>{targetMargin(block, t.zh)}</p>
           {block.groupSats.map((sats, i) => (
             <p key={i}>
-              {f.option} {i + 1} · {formatBtc(sats)} · {formatShare(sats, block.total)}
+              <b className="runner-key" style={kit(i)}>#{i+1} {silk(i,t.zh)}</b> · {formatBtc(sats)} · {formatShare(sats, block.total)}
             </p>
           ))}
           <code>{block.hash}</code>
@@ -364,6 +633,7 @@ export function Lookup({ data, source, stale = false }: Props & { stale?: boolea
       <p>{f.lookupHint}</p>
       {canWrite(source.profile, stale || data.status !== 'ready') && (
         <RaceWallet
+          profile={source.profile}
           lookup={(hash) => {
             setInput(hash)
             search(hash)
@@ -421,7 +691,8 @@ function BetList({ data, source, scope, stale }: Props & { scope: BetScope; stal
   const t = useCopy(),
     f = t.feed
   const [cursor, go] = useState<string | null>(null)
-  const path = 'bets?' + ('lockHash' in scope ? 'lockHash=' + scope.lockHash : roundQuery(scope))
+  const { current } = useWallet()
+  const path = 'bets?' + ('lockHash' in scope ? 'lockHash=' + scope.lockHash : roundQuery(scope) + '&limit=20')
   const result = useRead(path + '|' + cursor, data, async (signal) => {
     const reply = await source.page(path, cursor, signal)
     return { ...readBets(reply.value, scope), restarted: reply.restarted }
@@ -441,37 +712,41 @@ function BetList({ data, source, scope, stale }: Props & { scope: BetScope; stal
         </small>
       )}
       {page?.items.length === 0 && <p>{f.noBets}</p>}
-      {page?.items.map((b) => (
-        <article key={b.outpoint} className="feed-group">
-          <div className="feed-pair">
-            <strong>{t.state[b.state]}</strong>
-            <b>{formatCkb(b.stake)}</b>
-          </div>
-          <p>
-            {eventName({ pool: short(b.pool, 5), period: b.period }, t.zh)} · {f.option} {b.choice + 1}
-          </p>
-          <code>{b.outpoint}</code>
-          {b.state === 'returnable' &&
-            canWrite(source.profile, stale || page?.status !== 'ready' || data.status !== 'ready') && (
-              <RaceWallet point={b.outpoint} />
-            )}
-          {b.paid !== null && (
-            <>
-              <p>
-                {f.paid} · {formatCkb(b.paid)}
-              </p>
-              <code>
-                {b.transaction}:{b.outputIndex}
-              </code>
-            </>
-          )}
-          {['locked', 'queued', 'excluded', 'returnable'].includes(b.state) && (
-            <small>
-              {f.refundAfter} · {time(b.refundAfter, t.zh)} UTC
-            </small>
-          )}
-        </article>
-      ))}
+      <div className="ticket-rows" key={cursor}>
+        {page?.items.map((b) => {
+          const mine = current?.lockHash === b.lockHash
+          const explorer = 'https://' + (source.profile?.mainnet ? '' : 'pudge.') + 'explorer.nervos.org/transaction/'
+          return (
+            <article key={b.outpoint} className="book-slip" style={kit(b.choice)} data-state={b.state} data-mine={mine}>
+              <span className="silk">{b.choice + 1}</span>
+              <div>
+                <b>{silk(b.choice,t.zh)}</b>
+                {mine && <em>{t.zh ? '我的' : 'Mine'}</em>}
+                <small title={b.lockHash}>{short(b.lockHash, 5)}
+                  {'lockHash' in scope && ' · ' + eventName({ pool: poolCode(b.pool, data.pools), period: b.period }, t.zh)}
+                </small>
+              </div>
+              <strong>{formatCkb(b.stake)}</strong>
+              <div className="book-state">
+                <b>{b.state==='won' ? (t.zh?'中奖到账':'Winnings paid') : t.state[b.state]}</b>
+                {b.paid !== null && <a href={explorer + b.transaction} target="_blank" rel="noopener noreferrer"
+                  title={b.transaction + ':' + b.outputIndex}>{b.state==='won' ? '' : f.paid+' '}{formatCkb(b.paid)} ↗</a>}
+                {['locked','queued','excluded','returnable'].includes(b.state) && (
+                  <small>{f.refundAfter} · {time(b.refundAfter, t.zh)}</small>
+                )}
+              </div>
+              <a className="ticket-link" href={explorer + b.outpoint.split(':')[0]}
+                title={b.outpoint} target="_blank" rel="noopener noreferrer">
+                {t.zh ? '交易' : 'Tx'} ↗
+              </a>
+              {b.state === 'returnable' &&
+                canWrite(source.profile, stale || page?.status !== 'ready' || data.status !== 'ready') && (
+                  <RaceWallet profile={source.profile} point={b.outpoint} />
+                )}
+            </article>
+          )
+        })}
+      </div>
       <Pager cursor={cursor} next={page?.nextCursor ?? null} restarted={page?.restarted} go={go} />
     </>
   )

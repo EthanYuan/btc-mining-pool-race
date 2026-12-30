@@ -24,9 +24,10 @@ export function formatShare(part: bigint, total: bigint): string {
 export const formatBps = (bps: number) => `${decimal(BigInt(bps), 2)}%`
 
 /** Localise the date and wait units, keeping the same UTC instant in both languages. */
-export function timeFormats(locale: string) {
+export function timeFormats(locale: string, timeZone?: string) {
   const date = new Intl.DateTimeFormat(locale, {
-    timeZone: 'UTC',
+    timeZone,
+    timeZoneName: 'shortOffset',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -38,7 +39,7 @@ export function timeFormats(locale: string) {
   const minutes = unit('minute')
   const seconds = unit('second')
   return {
-    time: (t: UnixSeconds) => `${date.format(t * 1000)} UTC`,
+    time: (t: UnixSeconds) => date.format(t * 1000),
     duration: (s: number) => {
       if (s % 3600 === 0) return hours.format(s / 3600)
       if (s % 60 === 0) return minutes.format(s / 60)

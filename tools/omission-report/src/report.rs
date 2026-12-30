@@ -259,7 +259,11 @@ fn overview(s: &mut String, t: &Value) -> Result<()> {
 
 fn title(p: &Value) -> String {
     let id = &p["period"];
-    tr(&format!("第 {id} 期"), &format!("Round {id}"))
+    let label = p["pool_label"].as_str().unwrap_or("");
+    tr(
+        &format!("{label} 第 {id} 期"),
+        &format!("{label} Round {id}"),
+    )
 }
 fn result(p: &Value) -> Result<(&'static str, String)> {
     Ok(match text(&p["status"])? {
@@ -373,7 +377,131 @@ fn omissions(s: &mut String, rows: &[Value], multi: bool) -> Result<()> {
     s.push_str("</aside>");
     Ok(())
 }
-fn receipt(s: &mut String, e: &Value) -> Result<()> {
+fn bands(s: &mut String, r: &Value) -> Result<()> {
+    let t = &r["summary"];
+    let source = "https://github.com/Chengxing-Alter-Ego/btc-mining-pool-race/tree/feat/race-live-panel/tools/omission-report";
+    write!(s,r#"<section class="bands"><h2>{}<a href="{source}" rel="noreferrer">{} ↗</a></h2><p>{}</p><section>"#,tr("下注提前量","Bet lead time"),tr("在 GitHub 查看源码并自行复核","Reproduce on GitHub"),tr("按下注上链时间距收注截止的间隔分组。先按整期分配名额，再统计各组漏单数和应入围数。破折号表示暂无样本。","Time from the Bet block to betting close. Places are allocated before grouping. Each row shows missed / expected. A dash means no sample."))?;
+    for (v, (zh, en)) in array(&t["lead"])?.iter().zip([
+        ("至少 10 分钟", "10 min or more"),
+        ("5 至不足 10 分钟", "5 to &lt;10 min"),
+        ("1 至不足 5 分钟", "1 to &lt;5 min"),
+        ("最后 1 分钟", "Last minute"),
+    ]) {
+        write!(
+            s,
+            "<div>{}<strong>{}</strong><span>{} / {}</span></div>",
+            tr(zh, en),
+            rate(&v["rate_percent"]),
+            v["missed"],
+            v["expected"]
+        )?;
+    }
+    write!(
+        s,
+        r#"</section><div class="exceptions"><b>{} {}</b><span>{} {}</span><span>{} {}</span><span>{} {}</span></div>"#,
+        tr("到期未封盘", "Never sealed"),
+        t["unsealed"],
+        tr("同高落选", "Tied out"),
+        t["tie_excess"],
+        tr("迟到", "Late"),
+        t["late"],
+        tr("进行中", "Pending"),
+        t["pending"]
+    )?;
+    s.push_str(r#"<div class="exceptions">"#);
+    for (i, p) in array(&r["periods"])?.iter().enumerate() {
+        if p["status"] == "unsealed"
+            || p["tie_excess"].as_u64().unwrap_or(0) > 0
+            || p["late"].as_u64().unwrap_or(0) > 0
+            || p["missed"].as_u64().unwrap_or(0) > 0
+        {
+            write!(
+                s,
+                r##"<a href="#round-{}">{} · {} · BTC #{} ↘</a>"##,
+                i + 1,
+                title(p),
+                short(text(&p["pool"])?),
+                p["target"]
+            )?;
+        }
+    }
+    s.push_str("</div>");
+    if let Some(ms) = r["median_ms"].as_u64() {
+        write!(
+            s,
+            "<p>{} · {} · {}</p>",
+            tr("快照区块中位时间", "Median block time"),
+            utc(ms)?,
+            tr(
+                "按首次封盘名单核对，无法据此推断动机。",
+                "The first sealed roster determines the result. Intent cannot be inferred."
+            )
+        )?;
+    }
+    s.push_str("</section>");
+    Ok(())
+}
+// Convert a block timestamp to UTC without a browser clock or JavaScript.
+fn utc(ms: u64) -> Result<String> {
+    let mut day = ms / 86_400_000;
+    let mut year = 1970;
+    let leap = |y: u64| y.is_multiple_of(4) && (!y.is_multiple_of(100) || y.is_multiple_of(400));
+    loop {
+        if year > 9999 {
+            return Err("timestamp out of range".into());
+        }
+        let days = 365 + u64::from(leap(year));
+        if day < days {
+            break;
+        }
+        day -= days;
+        year += 1;
+    }
+    let mut month = 1;
+    for days in [
+        31,
+        28 + u64::from(leap(year)),
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ] {
+        if day < days {
+            break;
+        }
+        day -= days;
+        month += 1;
+    }
+    let secs = ms / 1000 % 86400;
+    Ok(format!(
+        "{year}-{month:02}-{:02} {:02}:{:02}:{:02}.{:03} UTC",
+        day + 1,
+        secs / 3600,
+        secs / 60 % 60,
+        secs % 60,
+        ms % 1000
+    ))
+}
+fn interval(at: &Value, start: u64) -> String {
+    let Some(at) = at.as_u64() else {
+        return "—".into();
+    };
+    let ms = at.abs_diff(start);
+    format!(
+        "{}{}m {:02}.{:03}s",
+        if at < start { "−" } else { "" },
+        ms / 60000,
+        ms / 1000 % 60,
+        ms % 1000
+    )
+}
+fn receipt(s: &mut String, e: &Value, p: &Value, explorer: &str) -> Result<()> {
     let (tone, name, zh, en) = match text(&e["status"])? {
         "missed" => ("bad", "flag", "漏单", "Missed"),
         "included" => ("good", "check", "已入池", "Included"),
@@ -387,11 +515,32 @@ fn receipt(s: &mut String, e: &Value) -> Result<()> {
         _ => return Err("unknown bet status".into()),
     };
     let point = text(&e["outpoint"])?;
+    let ms = e["time_ms"].as_u64().ok_or("missing Bet timestamp")?;
+
+    let mut timing = format!(
+        r#"<p class="timing">{} {}<br>{} {} · {} {} · {} {}</p>"#,
+        tr("上链", "Mined"),
+        utc(ms)?,
+        tr("距收注截止", "To close"),
+        interval(&p["cutoff_ms"], ms),
+        tr("距预定封盘", "To scheduled seal"),
+        interval(&p["scheduled_ms"], ms),
+        tr("距实际封盘", "To actual seal"),
+        interval(&p["sealed_ms"], ms)
+    );
+    if !explorer.is_empty() {
+        let hash = esc(point.split(':').next().unwrap_or_default());
+        write!(
+            timing,
+            r#"<a rel="noreferrer" href="{explorer}{hash}">{} ↗</a>"#,
+            tr("查看下注交易", "View Bet transaction")
+        )?;
+    }
     write!(
         s,
         r#"<details class="bet {tone}"><summary class="cells">
         <span class="status">{}{}</span><code>{}</code><span class="height">#{}</span><b>{}</b>{}</summary>
-        <div class="ref">CKB #{} · {} <code>{}</code></div></details>"#,
+        <div class="ref">CKB #{} · {} <code>{}</code>{timing}</div></details>"#,
         icon(name),
         tr(zh, en),
         short(point),
@@ -407,7 +556,7 @@ fn receipt(s: &mut String, e: &Value) -> Result<()> {
     )?;
     Ok(())
 }
-fn period(s: &mut String, p: &Value, id: usize, current: bool) -> Result<()> {
+fn period(s: &mut String, p: &Value, id: usize, current: bool, explorer: &str) -> Result<()> {
     let mut bets = array(&p["evidence"])?.iter().collect::<Vec<_>>();
     bets.sort_by_key(|b| {
         (
@@ -478,7 +627,7 @@ fn period(s: &mut String, p: &Value, id: usize, current: bool) -> Result<()> {
         )?;
     }
     for e in bets {
-        receipt(s, e)?;
+        receipt(s, e, p, explorer)?;
     }
     write!(s, r#"</div><div class="counts">"#)?;
     for (key, zh, en) in [
@@ -536,6 +685,7 @@ pub fn render(r: &Value) -> Result<String> {
     header(&mut s, r)?;
     let t = &r["summary"];
     overview(&mut s, t)?;
+    bands(&mut s, r)?;
     if first.is_some() {
         omissions(&mut s, rows, array(&r["pools"])?.len() > 1)?;
     }
@@ -549,8 +699,15 @@ pub fn render(r: &Value) -> Result<String> {
         s.push_str(r#"<section class="review">"#);
         navigation(&mut s, rows, default, array(&r["pools"])?.len() > 1)?;
         s.push_str(r#"<div class="panels">"#);
+        let testnet: Value =
+            serde_json::from_str(include_str!("../../../deployments/testnet3.json"))?;
         for (i, p) in rows.iter().enumerate() {
-            period(&mut s, p, i + 1, i == default)?;
+            let explorer = if r["genesis"] == testnet["ckbGenesis"] {
+                "https://pudge.explorer.nervos.org/transaction/"
+            } else {
+                ""
+            };
+            period(&mut s, p, i + 1, i == default, explorer)?;
         }
         s.push_str("</div></section>");
     }

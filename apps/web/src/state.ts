@@ -2,19 +2,14 @@ import { createContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { copies, type Language, resolveLanguage } from './copy/index.ts'
 import { usePlayer } from './data/index.ts'
 
-const absent = () => null
-const idle = () => () => {}
-
 export function useFeed() {
-  const playback = usePlayer().demo?.playback
-  const get = playback?.getFeed ?? absent
-  return useSyncExternalStore(playback?.subscribe ?? idle, get, get)
+  const { subscribe, getFeed } = usePlayer().demo.playback
+  return useSyncExternalStore(subscribe, getFeed, getFeed)
 }
 
 export function usePlayback() {
-  const playback = usePlayer().demo?.playback
-  const get = playback?.getPlayback ?? absent
-  return useSyncExternalStore(playback?.subscribe ?? idle, get, get)
+  const { subscribe, getPlayback } = usePlayer().demo.playback
+  return useSyncExternalStore(subscribe, getPlayback, getPlayback)
 }
 
 /** Whether rule sentences show the section of the design doc they come from. */

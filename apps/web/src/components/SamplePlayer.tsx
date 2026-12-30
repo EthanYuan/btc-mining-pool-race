@@ -21,9 +21,9 @@ export function Settings({
 }) {
   const { demo } = usePlayer()
   const t = useCopy()
-  const samplePlayback = demo?.playback
+  const samplePlayback = demo.playback
   return (
-    <Modal close={close} title={demo ? t.settings : t.display}>
+    <Modal close={close} title={t.settings}>
       <div className="flex spaced">
         <b>{t.theme}</b>
         <div className="tabs">
@@ -38,19 +38,15 @@ export function Settings({
         {t.references}
         <input type="checkbox" checked={showRefs} onChange={toggle} />
       </label>
-      {samplePlayback && (
-        <>
-          <h3>{t.playback}</h3>
-          <p className="hint">{t.noSign}</p>
-          {samplePlayback.getPlayback().scenarios.map(({ id: key }, i) => (
-            <button key={key} className="story" onClick={() => start(key)}>
-              <span className="mono">{String(i + 1).padStart(2, '0')}</span>
-              {t.scenarios[key as keyof typeof t.scenarios]}
-              <Icon name="play" size={14} />
-            </button>
-          ))}
-        </>
-      )}
+      <h3>{t.playback}</h3>
+      <p className="hint">{t.noSign}</p>
+      {samplePlayback.getPlayback().scenarios.map(({ id: key }, i) => (
+        <button key={key} className="story" onClick={() => start(key)}>
+          <span className="mono">{String(i + 1).padStart(2, '0')}</span>
+          {t.scenarios[key as keyof typeof t.scenarios]}
+          <Icon name="play" size={14} />
+        </button>
+      ))}
     </Modal>
   )
 }
@@ -64,12 +60,12 @@ export function SamplePlayer({ start, exit, children }: PlayerProps) {
   const { demo } = usePlayer()
   const t = useCopy(),
     play = usePlayback(),
-    p = demo?.playback
+    p = demo.playback
   const [expanded, expand] = useState(false)
   const [playing, setPlaying] = useState(false)
   const track = useRef<HTMLDivElement>(null)
-  const active = play?.scenarioId,
-    index = play?.stepIndex
+  const active = play.scenarioId,
+    index = play.stepIndex
   useEffect(() => {
     const el = track.current
     const item = el?.querySelector<HTMLElement>('[aria-current="step"]')
@@ -82,7 +78,7 @@ export function SamplePlayer({ start, exit, children }: PlayerProps) {
   // A replay advances the existing sample source only. Manual interaction
   // takes precedence, including a keyboard click or opening the settings.
   useEffect(() => {
-    if (!playing || !p || !play) return
+    if (!playing) return
     const pause = () => setPlaying(false)
     const interrupt = (event: Event) => {
       if (!(event.target instanceof Element && event.target.closest('[data-autoplay]'))) pause()
@@ -104,7 +100,6 @@ export function SamplePlayer({ start, exit, children }: PlayerProps) {
       document.removeEventListener('input', interrupt)
     }
   }, [playing, play, p])
-  if (!p || !play) return children
   const { stepIndex: i, scenarioId: id, online } = play
   const story = play.scenarios.find((s) => s.id === id)!
   const list = story.steps

@@ -1,5 +1,5 @@
 import type { PlayerSnapshot, PlayerSource } from '../index.ts'
-import { PracticeReceipt, PracticeTicket } from '../../components/Practice.tsx'
+import { Playground } from '../../Playground.tsx'
 import { playRound } from './practice.ts'
 import { createSampleSource } from './player.ts'
 import { history, lobby, SCENARIOS } from './scenarios.ts'
@@ -27,8 +27,7 @@ function controls() {
   return {
     playback: createSampleSource(SCENARIOS),
     playRound,
-    PracticeTicket,
-    PracticeReceipt,
+    Playground,
     observerExample,
     reportFor,
     tick,

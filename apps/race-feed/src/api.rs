@@ -26,6 +26,7 @@ pub struct Health {
     pub checked: u64,
     pub failed: bool,
     pub btc: Option<Value>,
+    pub recent: Arc<[Value]>,
     pub btc_checked: u64,
     pub btc_failed: bool,
 }
@@ -43,7 +44,7 @@ impl Health {
     fn stale(&self) -> bool {
         self.failed || now().saturating_sub(self.checked) > 90
     }
-    fn bitcoin(&self) -> Value {
+    fn bitcoin(&self, limit: usize) -> Value {
         let status = if self.btc.is_none() {
             "unavailable"
         } else if self.btc_failed || now().saturating_sub(self.btc_checked) > 180 {
@@ -51,7 +52,17 @@ impl Health {
         } else {
             "ready"
         };
-        json!({"status":status,"checkedAt":self.btc_checked,"block":self.btc})
+        let recent = match (&self.btc, self.recent.first()) {
+            (Some(block), Some(first)) if status == "ready" && block["hash"] == first["hash"] => {
+                &self.recent[..limit.min(self.recent.len())]
+            }
+            _ => &[],
+        };
+        let mut view = json!({"status":status,"checkedAt":self.btc_checked,"block":self.btc});
+        if !recent.is_empty() {
+            view["recent"] = json!(recent);
+        }
+        view
     }
 }
 type Params<'a> = BTreeMap<&'a str, &'a str>;
@@ -77,16 +88,33 @@ fn period<'a>(q: &mut Params<'a>) -> Result<(&'a str, &'a str)> {
 }
 fn query(db: &Connection, cfg: &Network, s: &Health, path: &str, raw: &str) -> Result<Value> {
     let mut q = params(raw)?;
-    let mut item = if path == "/v1/target" || path == "/v1/round" {
+    let mut item = if path == "/v1/trends" {
+        ensure!(q.is_empty(), "unexpected query");
+        json!({"network":cfg.network,"genesis":cfg.ckb_genesis,"bitcoin":s.bitcoin(bitcoin_feed::WINDOW)})
+    } else if path == "/v1/rankings" {
+        let days = match q.remove("days") {
+            None => 0,
+            Some("1") => 1,
+            Some("7") => 7,
+            Some("30") => 30,
+            _ => bail!("invalid range"),
+        };
+        ensure!(q.is_empty(), "unexpected query");
+        let mut v = crate::rankings::standings(db, cfg.confirmations, days)?;
+        v["genesis"] = json!(cfg.ckb_genesis);
+        v["network"] = json!(cfg.network);
+        v
+    } else if path == "/v1/target" || path == "/v1/round" {
         let (pool, n) = period(&mut q)?;
         ensure!(q.is_empty(), "unexpected query");
         let at = cache::latest(db)?.context("not synchronized")?;
-        let v = cache::round_at(db, pool, n, at.height)?.context("unknown period")?;
+        let mut v = cache::round_at(db, pool, n, at.height)?.context("unknown period")?;
         if path == "/v1/round" {
+            v["event"] = json!(cache::event(db, pool, n)?);
             json!({"at":at,"round":v})
         } else {
             let height = u32::try_from(v["height"].as_u64().context("invalid target")?)?;
-            let bitcoin = s.bitcoin();
+            let bitcoin = s.bitcoin(0);
             ensure!(
                 bitcoin["status"] == "ready" && !s.stale(),
                 "target unavailable"
@@ -132,7 +160,7 @@ fn query(db: &Connection, cfg: &Network, s: &Health, path: &str, raw: &str) -> R
                     Some(d) => cache::lobby(db, &d.pools, cfg.confirmations)?,
                     None => Value::Null,
                 };
-                json!({"ckb":cache::latest(db)?,"bitcoin":s.bitcoin(),"rounds":rounds,"lobby":lobby,"account":null,
+                json!({"ckb":cache::latest(db)?,"bitcoin":s.bitcoin(12),"rounds":rounds,"lobby":lobby,"plans":cache::plans(db)?,"account":null,
                     "network":cfg.network,"confirmations":cfg.confirmations,"genesis":cfg.ckb_genesis,"bitcoinGenesis":cfg.bitcoin_genesis,
                     "deployment":cfg.deployment,"now":now()})
             }
@@ -156,7 +184,13 @@ pub fn route(db: &Connection, cfg: &Network, s: &Health, url: &str) -> (u16, Val
     let (path, q) = url.split_once('?').unwrap_or((url, ""));
     if !matches!(
         path,
-        "/v1/bets" | "/v1/rounds" | "/v1/snapshot" | "/v1/target" | "/v1/round"
+        "/v1/trends"
+            | "/v1/rankings"
+            | "/v1/bets"
+            | "/v1/rounds"
+            | "/v1/snapshot"
+            | "/v1/target"
+            | "/v1/round"
     ) {
         return (404, error("not_found"));
     }
