@@ -31,5 +31,16 @@ table RoundData {
     phase: byte, period: Uint64, opened_at: Uint64, carry: Uint64, config: RoundConfig, bets: BetEntryVec, seal_ref: SealRefOpt,
 }
 
+struct BetTerms {
+    period: Uint64,
+    choice: byte,
+    refund_after: Uint64,
+}
+
+table BetData {
+    terms: BetTerms,
+    payout_lock: Script,
+}
+
 table PoolRule { name: Bytes, tags: BytesVec, scripts: BytesVec, }
 vector PoolMap <PoolRule>;

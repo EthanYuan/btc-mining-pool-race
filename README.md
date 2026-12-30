@@ -53,3 +53,4 @@ Run `make setup` once and `make check` offline.
 | Change | Check |
 |---|---|
 | Open a pool and cancel or renew an empty round | `make check` |
+| Return an uncollected bet to its recorded payout lock | `make check` |

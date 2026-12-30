@@ -499,7 +499,7 @@ fn open_checks_identity_initial_state_proxy_capacity_and_pool_map() {
         (Change::Nonempty, 3),
         (Change::Phase, 3),
         (Change::SealRef, 3),
-        (Change::NotRound, 3),
+        (Change::NotRound, 2),
         (Change::Unfunded, 8),
         (Change::MapHash, 7),
         (Change::MapCount, 7),
