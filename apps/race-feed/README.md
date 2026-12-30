@@ -16,7 +16,7 @@ target/release/race-feed check-config config/feed.example.json
 target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 8787
 ```
 
-Open [the snapshot](http://127.0.0.1:8787/v1/snapshot). The [profile](../../config/feed.example.json) selects the [CKB testnet and Bitcoin Testnet4 manifest](../../deployments/testnet.json). A successful read with no deployment returns `status: "unconfigured"`, `lobby: null` and `rounds: null`. Bitcoin may still be loading. Run `make e2e` for one network read. Cargo's offline flag applies to package resolution. The running program contacts the configured endpoints.
+Open [the snapshot](http://127.0.0.1:8787/v1/snapshot). The [profile](../../config/feed.example.json) selects the [CKB testnet and Bitcoin Testnet4 manifest](../../deployments/testnet.json). A successful read with no deployment returns `status: "unconfigured"`, `lobby: null` and `rounds: null`. Bitcoin may still be loading. For [Testnet3](../../config/feed.testnet3.example.json) use `config/feed.testnet3.example.json`, `build/testnet3.sqlite` and port `8789` instead. Run `make e2e` for one read on each testnet. Cargo's offline flag applies to package resolution. The running program contacts the configured endpoints.
 
 See [network configuration](../../docs/deployment.md) to run mainnet alongside testnet, configure a deployed contract and watch list, or rotate an SPV instance. The [original inline profile](testnet.json) remains supported. The service checks the selected chains and exact scripts. It cannot discover omitted pools or independently prove that a provider returned every transaction.
 

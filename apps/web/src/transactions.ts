@@ -1,23 +1,28 @@
 import { ccc } from '@ckb-ccc/core'
 import { UniSat } from '@ckb-ccc/uni-sat'
 import * as race from '../../../race-sdk/dist/index.js'
-import profile from '../../../config/feed.example.json'
-import testnet from '../../../deployments/testnet.json'
+import testnet4 from '../../../config/feed.example.json'
+import testnet3 from '../../../config/feed.testnet3.example.json'
+import type { SourceConfig } from './data/networks.ts'
 import type { RoundSummary } from './data/feed.ts'
-import { checkWalletNetwork } from './wallet.ts'
+import { canWrite, checkWalletNetwork } from './wallet.ts'
 
 type Provider = ConstructorParameters<typeof UniSat.Signer>[1]
-async function session() {
+async function session(source: SourceConfig) {
+  const profile = source.key === 'testnet3' ? testnet3 : testnet4
+  if (!canWrite(source, false) || source.manifest.network !== profile.network)
+    throw Error('Expected a configured testnet')
   const provider = (window as Window & { unisat?: Provider }).unisat
   if (!provider?.getChain) throw Error('UniSat required')
   const client = new ccc.ClientPublicTestnet({ url: profile.ckbRpc, fallbacks: [] })
   const btc = new race.BitcoinSource(profile.bitcoinApi)
   const network = async () => {
-    checkWalletNetwork((await provider.getChain?.())?.enum)
-    return race.verifyNetwork(testnet as race.Manifest, client, btc)
+    const chain = checkWalletNetwork(source, (await provider.getChain?.())?.enum)
+    const d = await race.verifyNetwork(source.manifest as race.Manifest, client, btc)
+    return { chain, d }
   }
-  const d = await network()
-  const signer = new UniSat.Signer(client, provider, undefined, 'btcTestnet4')
+  const { chain, d } = await network()
+  const signer = new UniSat.Signer(client, provider, undefined, chain)
   await signer.connect()
   const lock = (await signer.getRecommendedAddressObj()).script
   async function submit(tx: ccc.Transaction, live: ccc.OutPoint) {
@@ -32,18 +37,18 @@ async function session() {
   }
   return { d, client, lock, submit, btc }
 }
-export async function account() {
-  return (await session()).lock.hash()
+export async function account(source: SourceConfig) {
+  return (await session(source)).lock.hash()
 }
-export async function refund(point: string) {
-  const { d, client, lock, submit } = await session()
+export async function refund(source: SourceConfig, point: string) {
+  const { d, client, lock, submit } = await session(source)
   const { cell } = await race.loadBorn(client, race.parsePoint(point))
   const tx = race.refundBet(d, cell)
   if (!tx.outputs[0].lock.eq(lock)) throw Error('Not your payout lock')
   return submit(tx, cell.outPoint)
 }
-export async function place(r: RoundSummary, choice: number, stake: bigint) {
-  const { d, client, lock, btc, submit } = await session()
+export async function place(source: SourceConfig, r: RoundSummary, choice: number, stake: bigint) {
+  const { d, client, lock, btc, submit } = await session(source)
   if (!r.openingRef || !r.mappingBytes || !r.termsHash) throw Error('Incomplete opening')
   const [current, opening, tip, bitcoinHeight, standard] = await Promise.all([
     race.loadBorn(client, race.parsePoint(r.roundRef)),

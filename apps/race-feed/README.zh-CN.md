@@ -16,7 +16,7 @@ target/release/race-feed check-config config/feed.example.json
 target/release/race-feed serve config/feed.example.json build/chain-only.sqlite 8787
 ```
 
-打开[当前快照](http://127.0.0.1:8787/v1/snapshot)。[服务配置](../../config/feed.example.json)选用 [CKB 测试网与 Bitcoin Testnet4 清单](../../deployments/testnet.json)。未配置部署时，读取成功后可见 `status: "unconfigured"`、`lobby: null` 和 `rounds: null`。Bitcoin 数据可能稍后返回。可执行 `make e2e` 单次联网读取。Cargo 的 offline 参数只管依赖下载，运行中的服务会访问配置的节点。
+打开[当前快照](http://127.0.0.1:8787/v1/snapshot)。[服务配置](../../config/feed.example.json)选用 [CKB 测试网与 Bitcoin Testnet4 清单](../../deployments/testnet.json)。未配置部署时，读取成功后可见 `status: "unconfigured"`、`lobby: null` 和 `rounds: null`。Bitcoin 数据可能稍后返回。读取 [Testnet3](../../config/feed.testnet3.example.json) 时，参数改用 `config/feed.testnet3.example.json`、`build/testnet3.sqlite` 和端口 `8789`。执行 `make e2e` 会分别读取两张测试网一次。Cargo 的 offline 参数只管依赖下载，运行中的服务会访问配置的节点。
 
 同时运行主网与测试网、登记合约和索引范围、更换 SPV 实例的方法见[网络配置](../../docs/deployment.zh-CN.md)。[原单文件配置](testnet.json)仍可使用。服务核对所选网络和完整脚本，无法发现配置中缺少的奖池，也不能独立证明节点返回了所有交易。
 

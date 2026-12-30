@@ -48,14 +48,14 @@ The detailed design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): data str
 | --- | --- |
 | Race v4 in CKB-VM | Opening, admission by block, displacement, sealing, SPV settlement, pending rescue, full and individual refunds, rollover and closure. Tests cover 2,000 entries. |
 | [TypeScript SDK and CLI](race-sdk/README.md) | CCC transaction builders, map generation, PSBT handoff and independent settlement. Six settlement cases are compared with real VM inputs and outputs. A live round requires deployment. |
-| [Network configuration](docs/deployment.md) | Separate public manifests, feed profiles and indexes for mainnet and testnet. Offline configuration checks work. Neither manifest lists a deployed Race contract. |
+| [Network configuration](docs/deployment.md) | Bitcoin Testnet3 and Testnet4 share CKB testnet. Each has its own manifest, feed profile and index. All three profiles, including mainnet, support offline checks. No Race deployment is registered. |
 | Operator and observers | [SQLite feed](apps/race-feed/README.md), policy-driven pool checks and an [independent omission report](tools/omission-report/README.md). |
-| [Blockrace](apps/web/README.md) | Testnet4, read-only mainnet and isolated Playground. UniSat transactions require a configured testnet. |
+| [Blockrace](apps/web/README.md) | Testnet3, Testnet4, read-only mainnet and isolated Playground. UniSat transactions require a configured testnet. |
 | Player Q&A | Open Q&A in the header in Playground or on a network to check roster inclusion, results, payouts, carry and refunds. |
 
 ## Contract checks
 
-Use Rust 1.100.0 as pinned in `rust-toolchain.toml` with rustfmt, Clippy and the RISC-V target, Python 3.11+, clang, GNU Make and Node.js 22.12+. Run `make setup` once. For existing clones containing both exact revisions, run `bash scripts/dependencies.sh /path/to/spv /path/to/ccc` first. Run `make preflight` offline to check the contracts, SDK, web app and profiles. The command writes RISC-V binaries, CKB code hashes and minimum code cell capacities to `build/preflight-testnet/`. For an unsigned ckb-cli recipe run `python3 scripts/preflight.py --lock-args PUBLIC_LOCK_ARGS` with the deployer's 20-byte public secp lock args. Inspect the recipe from that directory. No command above signs or deploys anything. Record verified on-chain outpoints and SPV identity only after deployment.
+Use Rust 1.100.0 as pinned in `rust-toolchain.toml` with rustfmt, Clippy and the RISC-V target, Python 3.11+, clang, GNU Make and Node.js 22.12+. Run `make setup` once. For existing clones containing both exact revisions, run `bash scripts/dependencies.sh /path/to/spv /path/to/ccc` first. Run `make preflight` offline to check the contracts, SDK, web app and profiles. The command writes RISC-V binaries, CKB code hashes and minimum code cell capacities to `build/preflight-testnet3/` for Testnet3 and `build/preflight-testnet/` for Testnet4. To prepare an unsigned ckb-cli recipe, use `python3 scripts/preflight.py --network testnet3 --lock-args PUBLIC_LOCK_ARGS` with the deployer's public 20-byte secp lock args. For Testnet4, use `--network testnet`. Inspect the recipe in the corresponding directory. No command above signs or deploys anything. Record verified on-chain outpoints and SPV identity only after deployment.
 
 ```sh
 rustup toolchain install --no-self-update

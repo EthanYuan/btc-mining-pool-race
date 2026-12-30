@@ -24,7 +24,7 @@ export function LivePlayer({ source }: { source: TestnetSource }) {
   const main = source.profile?.mainnet ?? false
   const href =
     enterPlayground(language, lookup ? 'bets' : 'arena', Number(params.get('race'))) +
-    (main ? '&network=mainnet' : '')
+    (source.profile && source.profile.key !== 'testnet' ? '&network=' + source.profile.key : '')
   const stale = status === 'stale'
   const hasRounds = !!(data?.lobby?.length || data?.rounds?.items.length)
   const title = !data
@@ -73,11 +73,12 @@ export function LivePlayer({ source }: { source: TestnetSource }) {
           {source.profile && (
             <select
               className="feed-action"
-              value={main ? 'mainnet' : 'testnet'}
+              value={source.profile.key}
               aria-label={t.zh ? '数据来源' : 'Network source'}
               onChange={(e) => location.assign('?lang=' + language + '&network=' + e.target.value)}
             >
               <option value="testnet">Testnet4</option>
+              <option value="testnet3">Testnet3</option>
               <option value="mainnet">{t.zh ? '主网 · 只读' : 'Mainnet · read only'}</option>
             </select>
           )}
@@ -107,9 +108,9 @@ export function LivePlayer({ source }: { source: TestnetSource }) {
           </div>
         )}
         {data?.lobby && lookup ? (
-          <Lookup stale={stale} key={data.genesis} source={source} data={data} />
+          <Lookup stale={stale} key={data.network + ':' + data.genesis} source={source} data={data} />
         ) : data && hasRounds ? (
-          <Races key={data.genesis} source={source} data={data} stale={stale} />
+          <Races key={data.network + ':' + data.genesis} source={source} data={data} stale={stale} />
         ) : (
           <section className="disconnected">
             <div className="art" />

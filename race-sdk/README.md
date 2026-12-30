@@ -6,13 +6,18 @@ Run `make setup` and `make preflight` in the repository root. The SDK is a local
 
 ## Read a network
 
-Use a trusted [profile](../docs/deployment.md) and a separate public manifest. The CLI accepts Testnet4 only. The feed is optional for independent settlement. A map can be built before a Race deployment. Run from the repository root with a reachable Esplora API.
+Use a trusted [profile](../docs/deployment.md) and a separate public manifest. The CLI selects Testnet3 or Testnet4 from the profile and checks both genesis hashes against the corresponding bundled manifest. The feed is optional for independent settlement. A map can be built before a Race deployment. Run from the repository root with a reachable Esplora API.
 
 ```sh
 mkdir -p build
+echo '{"start":3000000,"count":4,"groups":2}' > build/sample-testnet3.json
+node race-sdk/race.mjs map config/feed.testnet3.example.json build/sample-testnet3.json > build/map-testnet3.json
+
 echo '{"start":165524,"count":12,"groups":4}' > build/sample.json
 node race-sdk/race.mjs map config/feed.example.json build/sample.json > build/map.json
 ```
+
+The first command pair samples Testnet3, the second Testnet4. If Esplora requires your existing HTTP proxy and your Node.js version supports it, use `node --use-env-proxy` for these reads. Build the map on the network you will use for the round. Use [Testnet3 defaults](../config/operator.testnet3.example.json) or [Testnet4 defaults](../config/operator.example.json) for the corresponding operator.
 
 A group scores one block when its script receives at least 90% of all positive coinbase outputs. Inspect the exact scripts, sample boundaries, ending hash and Molecule map hash. Names and tags are optional hex-encoded text. A label is not evidence of pool ownership. If changing the grouping, recompute the hash before publishing it.
 
@@ -22,7 +27,7 @@ Use `node race-sdk/race.mjs ACTION config/feed.local.json build/job.json`. Witho
 
 | Action | Job fields and checks |
 | --- | --- |
-| `open` | `funding`, `mapFile` such as `build/map.json` and `reserveShannons`. Optional `targetHeight` and `schedule` override the [defaults](../config/operator.example.json). Check the generated pool id and target before signing. |
+| `open` | `funding`, `mapFile` such as `build/map.json` and `reserveShannons`. Optional `targetHeight` and `schedule` override the network defaults. Check the generated pool id and target before signing. |
 | `renew` | Add `pool`. Watch for outstanding carry. The original operator and carried prize terms must be preserved. |
 | `collect`, `seal` | Supply `pool` and a funding input for collection. Rebuild typed history and compare the current live set with the indexer at the CKB tip. Collect at most 64 at a time. Sealing waits for no eligible gaps and checks the median of 37 headers. |
 | `commit` | Supply `pool`, `inputs` with `previousTx` and `vout`, `outputs` with `script` and `amount`, and `fee`. After 24 CKB confirmations this returns a PSBT. A separate Bitcoin wallet must review, sign and broadcast before the lead deadline. |
@@ -35,6 +40,6 @@ Use `node race-sdk/race.mjs ACTION config/feed.local.json build/job.json`. Witho
 
 `run` accepts a `pools` array of existing jobs with distinct pool IDs. Each pass inspects the live Round, processes at most one action per pool and isolates errors by pool. It can collect, seal, settle when proofs are available, request or complete a refund, resolve an empty period and renew. Supply map and reserve settings for renewal. Initiate each pool with `open`. Bitcoin commitment signing stays with the funding wallet. Monitor the PSBT handoff separately.
 
-For a funded Testnet4 operator only, `--send` uses `RACE_TESTNET_KEY` from the process environment. Leave `funding` out to select a live plain cell. The signer checks the fee ceiling, signed hash and VM estimate. `run --send --follow` repeats checks every 30 seconds. Persist the printed action records alongside the feed and the [independent report](../tools/omission-report/README.md). Never commit credentials. Keep signing separate from the public feed. The defaults contain no deployment or private keys.
+For a funded operator on a configured Testnet3 or Testnet4 deployment, `--send` uses `RACE_TESTNET_KEY` from the process environment. Leave `funding` out to select a live plain cell. The signer checks the fee ceiling, signed hash and VM estimate. `run --send --follow` repeats checks every 30 seconds. Persist the printed action records alongside the feed and the [independent report](../tools/omission-report/README.md). Never commit credentials. Keep signing separate from the public feed. The defaults contain no deployment or private keys.
 
 After deployment, exercise both wallet paths, the actual proof service, a PSBT handoff, settlement, a missed deadline and independent refunds. Check confirmed CKB outputs against the VM results. If the history or a proof is missing, investigate the source and retry. A missing proof cannot establish that no commitment exists.

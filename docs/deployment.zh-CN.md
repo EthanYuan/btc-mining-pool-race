@@ -2,29 +2,32 @@
 
 # Race 网络配置
 
-每张网运行一个只读服务，页面共用同一套接口。[测试网清单](../deployments/testnet.json)和[主网清单](../deployments/mainnet.json)分别登记两条链的身份。两份清单的 `deployment` 均为 `null`。部署 Race 合约之前可以查看链上高度，两份示例都不会启用交易。
+按需为每张网启动一个只读服务。[Testnet3](../deployments/testnet3.json) 和 [Testnet4](../deployments/testnet.json) 共用 CKB 测试网，Bitcoin 创世块不同，须分别使用独立的 SQLite 文件。[主网](../deployments/mainnet.json)只读。三份清单的 `deployment` 均为 `null`，服务接通后可查看高度，交易功能保持关闭。
 
-## 同时启动两个独立服务
+## 启动独立服务
 
 按[只读服务说明](../apps/race-feed/README.zh-CN.md)准备环境。在仓库根目录执行以下命令。离线检查会读取本地配置和清单，校验部署字段并输出索引指纹。检查不打开数据库、不联网，输出中不含节点地址。
 
 ```sh
 cargo build --locked --offline -p race-feed
+target/debug/race-feed check-config config/feed.testnet3.example.json
 target/debug/race-feed check-config config/feed.example.json
 target/debug/race-feed check-config config/feed.mainnet.example.json
 mkdir -p build
 ```
 
-分别在两个终端启动服务。只需联网核对一次时，将 `serve` 换成 `once` 并去掉端口号。
+每个服务用一个终端。只需联网核对一次时，将 `serve` 换成 `once` 并去掉端口号。
 
 ```sh
+target/debug/race-feed serve config/feed.testnet3.example.json build/testnet3.sqlite 8789
 target/debug/race-feed serve config/feed.example.json build/testnet.sqlite 8787
 target/debug/race-feed serve config/feed.mainnet.example.json build/mainnet.sqlite 8788
 ```
 
 | 来源 | 本机配置 | 核对入口 |
 | --- | --- | --- |
-| CKB 测试网与 Bitcoin Testnet4 | [测试网配置](../config/feed.example.json) | [测试网快照](http://127.0.0.1:8787/v1/snapshot) |
+| CKB 测试网与 Bitcoin Testnet3 | [Testnet3 配置](../config/feed.testnet3.example.json) | [Testnet3 快照](http://127.0.0.1:8789/v1/snapshot) |
+| CKB 测试网与 Bitcoin Testnet4 | [Testnet4 配置](../config/feed.example.json) | [Testnet4 快照](http://127.0.0.1:8787/v1/snapshot) |
 | CKB 主网与 Bitcoin 主网 | [主网配置](../config/feed.mainnet.example.json) | [主网快照](http://127.0.0.1:8788/v1/snapshot) |
 | 练习场 | 内存样例 | 不访问网络、数据库或钱包 |
 
@@ -55,7 +58,7 @@ target/debug/race-feed serve config/feed.mainnet.example.json build/mainnet.sqli
 
 更换网络、创世块、合约脚本标识、SPV 哈希、奖池集合或起始块高后，使用另一个数据库。只更换节点地址或调整奖池顺序可以沿用索引。[原单文件测试网配置](../apps/race-feed/testnet.json)仍能使用原来的链上观测数据库。该格式自带网络信息，不检查清单版本。
 
-[主办方示例](../config/operator.example.json)按[赛局参数](design.zh-CN.md)记录排期默认值。收注结束后进入核对期，开奖宽限期从预计目标区块时间算起，退款等待期从申请确认算起。这个文件只说明运营参数，只读服务不执行自动运营。
+[Testnet3](../config/operator.testnet3.example.json) 和 [Testnet4](../config/operator.example.json) 的主办方示例按[赛局参数](design.zh-CN.md)记录排期默认值。收注结束后进入核对期，开奖宽限期从预计目标区块时间算起，退款等待期从申请确认算起。命令行读取对应测试网的运营参数，只读服务不执行自动运营。
 
 ## 玩家页面的边界
 

@@ -340,3 +340,34 @@ test("Esplora uses browser fetch without rebinding the receiver", async () => {
     globalThis.fetch = old;
   }
 });
+
+test("R-92: Testnet3 and Testnet4 share CKB but require distinct live Bitcoin genesis blocks", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const load = async (file) =>
+    JSON.parse(await readFile("../deployments/" + file + ".json", "utf8"));
+  const three = await load("testnet3"),
+    four = await load("testnet");
+  assert.equal(three.ckbGenesis, four.ckbGenesis);
+  assert.notEqual(three.bitcoinGenesis, four.bitcoinGenesis);
+  const api = {
+    getHeaderByNumberNoCache: async () => ({ hash: three.ckbGenesis }),
+  };
+  for (const [selected, other] of [
+    [three, four],
+    [four, three],
+  ]) {
+    const manifest = { ...selected, deployment };
+    const live = { hash: async () => selected.bitcoinGenesis };
+    assert.equal(await r.verifyNetwork(manifest, api, live), deployment);
+    await assert.rejects(
+      r.verifyNetwork(manifest, api, {
+        hash: async () => other.bitcoinGenesis,
+      }),
+      /genesis/,
+    );
+    await assert.rejects(r.verifyNetwork(selected, api, live), /deployment/);
+    await assert.rejects(
+      r.verifyNetwork({ ...manifest, network: "unknown" }, api, live),
+    );
+  }
+});

@@ -6,13 +6,18 @@
 
 ## 读取网络
 
-使用受信任的[节点配置](../docs/deployment.zh-CN.md)和独立公开清单。命令行只接受 Testnet4。独立结算无需玩家服务。部署前就可以生成矿池映射，在仓库根目录使用可访问的 Esplora API 执行以下命令。
+使用受信任的[节点配置](../docs/deployment.zh-CN.md)和独立公开清单。命令行按配置选择 Testnet3 或 Testnet4，用对应的内置清单核对两条链的创世块哈希。独立结算无需玩家服务。部署前就可以生成矿池映射，在仓库根目录使用可访问的 Esplora API 执行以下命令。
 
 ```sh
 mkdir -p build
+echo '{"start":3000000,"count":4,"groups":2}' > build/sample-testnet3.json
+node race-sdk/race.mjs map config/feed.testnet3.example.json build/sample-testnet3.json > build/map-testnet3.json
+
 echo '{"start":165524,"count":12,"groups":4}' > build/sample.json
 node race-sdk/race.mjs map config/feed.example.json build/sample.json > build/map.json
 ```
+
+第一组命令取 Testnet3 的样本，第二组取 Testnet4。若访问 Esplora 需要现有 HTTP 代理，且 Node.js 版本支持，可用 `node --use-env-proxy` 执行上述读取。开局时使用本网络生成的映射。主办方参数分别见 [Testnet3](../config/operator.testnet3.example.json) 和 [Testnet4](../config/operator.example.json)。
 
 一个脚本收到该块 coinbase 所有正金额输出总和的至少九成，计为一次。核对脚本、取样区间、末块哈希和 Molecule 映射哈希。名称与标签可用十六进制文本登记，标签不能证明矿池归属。人工调整分组后须重新计算哈希。
 
@@ -22,7 +27,7 @@ node race-sdk/race.mjs map config/feed.example.json build/sample.json > build/ma
 
 | 操作 | 参数与核对要点 |
 | --- | --- |
-| `open` | 提供 `funding`、`mapFile`（如 `build/map.json`）及 `reserveShannons`。可用 `targetHeight` 和 `schedule` 调整[排期默认值](../config/operator.example.json)。签名前核对奖池标识和目标高度。 |
+| `open` | 提供 `funding`、`mapFile`（如 `build/map.json`）及 `reserveShannons`。可用 `targetHeight` 和 `schedule` 调整所选网络的排期默认值。签名前核对奖池标识和目标高度。 |
 | `renew` | 另加 `pool`。带奖续期须保留原主办方和历史奖金条款。 |
 | `collect`、`seal` | 提供 `pool`，归集另需出资输入。按 type 重放历史，以 CKB 链尖为准核对索引器和存活集合。每次最多归集 64 份。封盘前确认没有可处理的遗漏，并检查最近 37 块时间中位数。 |
 | `commit` | 提供 `pool`、含 `previousTx` 和 `vout` 的 `inputs`、含 `script` 和 `amount` 的 `outputs` 及 `fee`。封盘达到 24 个 CKB 确认后生成 PSBT。出资人须另用 Bitcoin 钱包核对、签名并在提前量截止前广播。 |
@@ -35,6 +40,6 @@ node race-sdk/race.mjs map config/feed.example.json build/sample.json > build/ma
 
 `run` 接受 `pools` 数组，各项给出不同的在办奖池标识和上述参数。每轮按池读取存活 Round，每池最多执行一项操作，错误按池隔离。可归集、封盘、取证结算、申请或完成退款、结束空期和续期。续期需要映射和预存容量。首期用 `open` 发起，Bitcoin 承诺由出资钱包签名，需另行跟踪 PSBT 交接。
 
-仅在已有测试资金的 Testnet4 环境，`--send` 才从进程环境读取 `RACE_TESTNET_KEY`。省略 `funding` 可自动选取普通存活 Cell。签名工具核对手续费上限、签名前后交易哈希及 VM 预执行。`run --send --follow` 每 30 秒复查一次。将输出的操作记录与只读服务、[独立报告](../tools/omission-report/README.zh-CN.md)配合留存。签名权限与公开接口分开，密钥不得提交。默认清单没有合约部署和私钥。
+仅在已登记部署并准备好测试资金的 Testnet3 或 Testnet4 环境，`--send` 才从进程环境读取 `RACE_TESTNET_KEY`。省略 `funding` 可自动选取普通存活 Cell。签名工具核对手续费上限、签名前后交易哈希及 VM 预执行。`run --send --follow` 每 30 秒复查一次。将输出的操作记录与只读服务、[独立报告](../tools/omission-report/README.zh-CN.md)配合留存。签名权限与公开接口分开，密钥不得提交。默认清单没有合约部署和私钥。
 
 部署后联调双方钱包、真实取证服务、PSBT 交接、结算、错过时限和独立退款，核对已确认的 CKB 输出与 VM 结果。历史或证明缺失时应排查数据源并重试，不能据此断言承诺不存在。

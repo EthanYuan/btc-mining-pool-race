@@ -29,7 +29,8 @@ export function enterPlayground(lang: Language, view = 'arena', race?: number) {
 export function leavePlayground(search: string, lang: Language) {
   const from = new URLSearchParams(search)
   const params = new URLSearchParams({ lang })
-  if (from.get('network') === 'mainnet') params.set('network','mainnet')
+  const network = from.get('network')
+  if (network === 'mainnet' || network === 'testnet3') params.set('network', network)
   const view = from.get('fromView')
   const race = from.get('fromRace')
   if (view && ['trends', 'ranks', 'bets'].includes(view)) params.set('view', view)

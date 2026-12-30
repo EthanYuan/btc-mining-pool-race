@@ -7,6 +7,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/mainnet/v1/': { target: process.env.RACE_MAINNET_PROXY ?? 'http://127.0.0.1:8788', rewrite: (p) => p.slice(8) },
+      '/testnet3/v1/': {
+        target: process.env.RACE_TESTNET3_PROXY ?? 'http://127.0.0.1:8789',
+        rewrite: (p) => p.slice('/testnet3'.length),
+      },
       '/v1/': process.env.RACE_TESTNET_PROXY ?? 'http://127.0.0.1:8787',
     },
   },

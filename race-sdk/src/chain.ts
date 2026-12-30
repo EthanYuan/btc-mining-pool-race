@@ -13,8 +13,8 @@ export async function verifyNetwork(
   client: Pick<ccc.Client, "getHeaderByNumberNoCache">,
   bitcoin: Pick<BitcoinBlocks, "hash">,
 ) {
-  if (m.network !== "Testnet4" || !m.deployment)
-    throw Error("Testnet4 deployment required");
+  if ((m.network !== "Testnet3" && m.network !== "Testnet4") || !m.deployment)
+    throw Error("Testnet3 or Testnet4 deployment required");
   const [genesis, hash] = await Promise.all([
     client.getHeaderByNumberNoCache(0),
     bitcoin.hash(0),

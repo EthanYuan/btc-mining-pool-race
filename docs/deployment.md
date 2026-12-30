@@ -2,14 +2,15 @@ English | [简体中文](deployment.zh-CN.md)
 
 # Race network configuration
 
-Run one read-only feed per network. The app can use the same API on both. The [testnet manifest](../deployments/testnet.json) and [mainnet manifest](../deployments/mainnet.json) identify the chains. Both have `deployment: null`. A healthy feed can show chain heights before a Race contract is deployed. Neither example enables transactions.
+Run a read-only feed for each network you use. [Testnet3](../deployments/testnet3.json) and [Testnet4](../deployments/testnet.json) share CKB testnet but have different Bitcoin genesis blocks. Use a separate SQLite file for each. [Mainnet](../deployments/mainnet.json) is read-only. All three manifests have `deployment: null`, so a healthy feed can show chain heights but cannot enable transactions.
 
-## Start two independent feeds
+## Start independent feeds
 
 Use the [feed prerequisites](../apps/race-feed/README.md). Run these commands at the repository root. The offline checks parse the profile and local manifest, validate the deployment fields and print the index fingerprint without printing endpoint URLs. They do not open a database or query either chain.
 
 ```sh
 cargo build --locked --offline -p race-feed
+target/debug/race-feed check-config config/feed.testnet3.example.json
 target/debug/race-feed check-config config/feed.example.json
 target/debug/race-feed check-config config/feed.mainnet.example.json
 mkdir -p build
@@ -18,13 +19,15 @@ mkdir -p build
 Run each server in its own terminal. Replace `serve` with `once` and omit the port for a single network check.
 
 ```sh
+target/debug/race-feed serve config/feed.testnet3.example.json build/testnet3.sqlite 8789
 target/debug/race-feed serve config/feed.example.json build/testnet.sqlite 8787
 target/debug/race-feed serve config/feed.mainnet.example.json build/mainnet.sqlite 8788
 ```
 
 | Source | Local profile | Check |
 | --- | --- | --- |
-| CKB testnet and Bitcoin Testnet4 | [Testnet profile](../config/feed.example.json) | [Testnet snapshot](http://127.0.0.1:8787/v1/snapshot) |
+| CKB testnet and Bitcoin Testnet3 | [Testnet3 profile](../config/feed.testnet3.example.json) | [Testnet3 snapshot](http://127.0.0.1:8789/v1/snapshot) |
+| CKB testnet and Bitcoin Testnet4 | [Testnet4 profile](../config/feed.example.json) | [Testnet4 snapshot](http://127.0.0.1:8787/v1/snapshot) |
 | CKB mainnet and Bitcoin mainnet | [Mainnet profile](../config/feed.mainnet.example.json) | [Mainnet snapshot](http://127.0.0.1:8788/v1/snapshot) |
 | Playground | In-memory samples | No network, database or wallet |
 
@@ -55,7 +58,7 @@ When the manifest records a deployment, replace `watch: null` with an object con
 
 Use a separate database when the network, genesis hashes, script identity, SPV hash, pool set or first block changes. Changing endpoint URLs or reordering pools preserves the index. The [original inline testnet profile](../apps/race-feed/testnet.json) still works with the same chain-only cache. It carries its own network fields and has no manifest version checks.
 
-The [operator example](../config/operator.example.json) documents scheduling defaults from the [round parameters](design.zh-CN.md). The review window follows betting, the result grace period starts at the estimated target time and the refund wait starts at request confirmation. The file describes policy only. The feed does not run an operator.
+The [Testnet3](../config/operator.testnet3.example.json) and [Testnet4](../config/operator.example.json) operator examples document scheduling defaults from the [round parameters](design.zh-CN.md). The review window follows betting, the result grace period starts at the estimated target time and the refund wait starts at request confirmation. The CLI reads the policy for the selected testnet. The feed does not run an operator.
 
 ## Player boundary
 

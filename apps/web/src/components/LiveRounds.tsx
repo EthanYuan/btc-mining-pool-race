@@ -246,7 +246,7 @@ function Round({ r, data, source, stale }: Selected & { stale: boolean }) {
             r.openingConfirmed &&
             r.terms.currentSpv &&
             r.count < r.terms.maxBets &&
-            data.now + 60 < r.terms.betDeadline && <RaceWallet key={r.roundRef} round={r} />}
+            data.now + 60 < r.terms.betDeadline && <RaceWallet key={r.roundRef} profile={source.profile} round={r} />}
           <section className="panel feed-panel">
             <h2>{t.funds}</h2>
             <strong>{f.outcome[r.outcome]}</strong>
@@ -364,6 +364,7 @@ export function Lookup({ data, source, stale = false }: Props & { stale?: boolea
       <p>{f.lookupHint}</p>
       {canWrite(source.profile, stale || data.status !== 'ready') && (
         <RaceWallet
+          profile={source.profile}
           lookup={(hash) => {
             setInput(hash)
             search(hash)
@@ -453,7 +454,7 @@ function BetList({ data, source, scope, stale }: Props & { scope: BetScope; stal
           <code>{b.outpoint}</code>
           {b.state === 'returnable' &&
             canWrite(source.profile, stale || page?.status !== 'ready' || data.status !== 'ready') && (
-              <RaceWallet point={b.outpoint} />
+              <RaceWallet profile={source.profile} point={b.outpoint} />
             )}
           {b.paid !== null && (
             <>

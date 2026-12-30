@@ -10,7 +10,7 @@ import tomllib
 
 root = Path(__file__).resolve().parents[1]
 race = (root / "contracts/race").is_dir()
-for key in (["testnet"] if race else ["testnet", "testnet4"]):
+for key in (["testnet", "testnet3"] if race else ["testnet", "testnet4"]):
     with tempfile.TemporaryDirectory(dir=root/"build") as work:
         env = dict(os.environ, PREFLIGHT_OUT=work)
         args = [sys.executable, "scripts/preflight.py", "--network", key]
@@ -24,6 +24,12 @@ for key in (["testnet"] if race else ["testnet", "testnet4"]):
         assert proc.returncode == 0, proc.stderr
         dest = Path(work)
         inventory = json.loads((dest / "inventory.json").read_text())
+        if race:
+            expected = "Testnet3" if key == "testnet3" else "Testnet4"
+            manifest = json.loads((root / f"deployments/{key}.json").read_text())
+            assert inventory["network"] == manifest["network"] == expected
+            for field in ("ckbGenesis", "bitcoinGenesis"):
+                assert inventory[field] == manifest[field]
         recipe = tomllib.loads((dest / "deployment.toml").read_text())
         assert recipe["lock"]["args"] == public and recipe["dep_groups"] == []
         assert len(recipe["cells"]) == len(inventory["contracts"]) == (1 if race else 2)

@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-同一套页面支持 Testnet4、只读主网和练习场。默认打开只读的测试网赛场。服务接通后，即使还没有配置 Race 部署，也可以查看 CKB 与 Bitcoin 高度。点击右上角的「练习场」，或直接收藏[中文练习场](http://127.0.0.1:5173/?mode=playground&lang=zh-CN)。进入后才加载样例。退出会返回原网络，练习记录随页面关闭或刷新清空。
+默认打开 Testnet4，可切换到 [Testnet3](http://127.0.0.1:5173/?network=testnet3&lang=zh-CN)、只读主网和练习场。服务接通后，即使还没有配置 Race 部署，也可以查看 CKB 与 Bitcoin 高度。点击右上角的「练习场」，或直接收藏[中文练习场](http://127.0.0.1:5173/?mode=playground&lang=zh-CN)。进入后才加载样例。退出会返回原网络，练习记录随页面关闭或刷新清空。
 
 ## 本地运行
 
@@ -20,12 +20,12 @@ make dev
 
 ## 读取测试网数据
 
-在本机 127.0.0.1 的 8787 端口启动 Race 只读服务。开发时 Vite 会将 `/v1/` 转发到该服务。生产构建默认访问同源路径，可由服务器转发。若要在本机单独提供静态页面，可以执行 `VITE_RACE_FEED_URL=http://127.0.0.1:8787 npm run build`。服务须可信且允许页面来源访问。构建参数公开可见，不要填写凭据。
+按[网络配置](../../docs/deployment.zh-CN.md)启动需要的只读服务。开发时，Vite 将 `/testnet3/v1/` 转发到 8789 端口的 `/v1/`，将 Testnet4 的 `/v1/` 转发到 8787 端口。正式部署时沿用相同的路径转发，或在构建时分别指定可信的公开服务地址。例如，`VITE_RACE_TESTNET3_URL=http://127.0.0.1:8789 npm run build` 使用本机 Testnet3 服务。跨域服务须允许页面来源访问。构建参数公开可见，不要填写凭据。
 
 - 页面每 20 秒读取一次 `/v1/snapshot`，区分尚未配置部署、暂无赛事、初次同步与连接失败。断线时保留上次核实的 CKB 高度，可点「刷新」重试。Bitcoin 单独标明更新状态。
 - 在「历期记录」选择奖池和期号。各期分别展示当时的规则与收款脚本。展开「下注名单」可按入池顺序核对 outpoint，展开「本期下注」还可查看未入池的注单。列表支持翻页。链上记录变化导致游标失效时，页面重新读取第一页。
 - 进入「下注记录」，输入 0x 开头的 64 位十六进制 CKB 收款 lock 哈希。查询及停留期间的刷新都会向服务发送这个公开哈希。页面不把它写入导航链接或浏览器存储。清除输入或离开查询页即停止查询该哈希。
-- 目标区块结果是暂定观察。实际到账以 CKB 付款输出为准。登记 Testnet4 部署后，页面核对链上状态，通过 UniSat 下注或取回自己的到期注单。主网只读。接口缺少的预告、排行榜和证明状态不会用练习数据补齐。
+- 目标区块结果是暂定观察。实际到账以 CKB 付款输出为准。登记 Testnet3 或 Testnet4 部署且 UniSat 使用同一网络时，页面核对链上状态，通过 UniSat 下注或取回自己的到期注单。主网只读。接口缺少的预告、排行榜和证明状态不会用练习数据补齐。
 
 ## 自己下一注
 
@@ -53,4 +53,10 @@ make dev
 
 赛场中没有匹配报告的主办方显示「暂无数据」。点下注单上的「查看模拟报告」可单独查看示例。回放中的模拟主办方使用[独立观察工具的报告](https://github.com/EthanYuan/btc-mining-pool-race/blob/e126ccab33dd6c26e4fc48c25e8d913adc6f0854/tools/omission-report/example/report.json)，两期已封盘，8 笔应入池的下注漏了 1 笔。报告另列超时上链、同一区块名额不足和到期未封盘的情况。该数据只用于演示。
 
-`?network=mainnet` 选择主网服务。本地开发代理默认使用 8787 和 8788，分别可通过 `RACE_TESTNET_PROXY` 和 `RACE_MAINNET_PROXY` 修改。构建时也可用 `VITE_RACE_FEED_URL` 和 `VITE_RACE_MAINNET_URL` 指定受信任的公开服务。
+## 选择数据源
+
+| 网络 | 网址参数 | 开发代理 | 构建时指定公开服务地址 |
+| --- | --- | --- | --- |
+| Testnet3 | `?network=testnet3` | `RACE_TESTNET3_PROXY`（8789） | `VITE_RACE_TESTNET3_URL` |
+| Testnet4 | `?network=testnet` 或省略 | `RACE_TESTNET_PROXY`（8787） | `VITE_RACE_FEED_URL` |
+| 主网 | `?network=mainnet` | `RACE_MAINNET_PROXY`（8788） | `VITE_RACE_MAINNET_URL` |

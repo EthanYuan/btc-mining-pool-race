@@ -43,27 +43,35 @@ if (
 const profile = await json(file),
   job = await json(jobFile),
   manifest = await json(resolve(dirname(file), profile.manifest));
-const policy = await json(
-  new URL("../config/operator.example.json", import.meta.url),
+// Load the expected chain identity from the bundled operator policy, never
+// from the path supplied by the caller.
+if (profile.network !== "Testnet3" && profile.network !== "Testnet4")
+  throw Error("expected Testnet3 or Testnet4");
+const policyUrl = new URL(
+  profile.network === "Testnet3"
+    ? "../config/operator.testnet3.example.json"
+    : "../config/operator.example.json",
+  import.meta.url,
 );
-const trusted = await json(
-  new URL("../deployments/testnet.json", import.meta.url),
-);
+const policy = await json(policyUrl);
+const trusted = await json(new URL(policy.manifest, policyUrl));
+if (
+  profile.network !== policy.network ||
+  profile.network !== trusted.network ||
+  profile.network !== manifest.network
+)
+  throw Error("network mismatch");
+if (manifest.schemaVersion !== 1 || manifest.protocolVersion !== 4)
+  throw Error("expected Race v4 protocol and schema 1");
 if (
   manifest.ckbGenesis !== trusted.ckbGenesis ||
   manifest.bitcoinGenesis !== trusted.bitcoinGenesis
 )
-  throw Error("expected Testnet4 genesis");
+  throw Error("unexpected genesis for " + profile.network);
 const auto = flags.includes("--follow"),
   send = flags.includes("--send");
 if (auto && (verb !== "run" || !send))
   throw Error("--follow requires run and --send");
-if (
-  profile.network !== "Testnet4" ||
-  manifest.network !== profile.network ||
-  manifest.protocolVersion !== 4
-)
-  throw Error("expected Testnet4 v4");
 const client = new ccc.ClientPublicTestnet({
     url: profile.ckbRpc,
     fallbacks: [],

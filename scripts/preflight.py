@@ -10,10 +10,12 @@ root = pathlib.Path(__file__).resolve().parents[1]
 race = (root / "contracts/race").exists()
 names = ["mining-pool-race"] if race else ["pay-order-lock", "htlc-lock"]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--network", choices=["testnet"] if race else ["testnet","testnet4"], default="testnet")
+parser.add_argument("--network", choices=["testnet", "testnet3"] if race else ["testnet","testnet4"], default="testnet")
 parser.add_argument("--lock-args", help="20-byte testnet secp lock args for a local ckb-cli recipe")
 args = parser.parse_args()
 manifest = json.loads((root / f"deployments/{args.network}.json").read_text())
+if race and manifest["network"] != {"testnet": "Testnet4", "testnet3": "Testnet3"}[args.network]:
+    raise SystemExit("testnet name does not match the selected manifest")
 if manifest["network"] not in ("Testnet3","Testnet4") or manifest["deployment"] is not None:
     raise SystemExit("expected an undeployed testnet manifest")
 target = pathlib.Path(os.environ.get("CARGO_TARGET_DIR",root / "target"))

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useCopy } from '../copy/index.ts'
 import { stakeAmount } from '../wallet.ts'
+import type { SourceConfig } from '../data/networks.ts'
 import type { RoundSummary } from '../data/feed.ts'
 
 type Action = { round: RoundSummary } | { point: string } | { lookup: (hash: string) => void }
-export function RaceWallet(props: Action) {
+export function RaceWallet(props: Action & { profile: SourceConfig }) {
   const zh = useCopy().zh
   const [busy, wait] = useState(false),
     [status, set] = useState('')
@@ -17,12 +18,12 @@ export function RaceWallet(props: Action) {
     set('')
     try {
       const wallet = await import('../transactions.ts')
-      if ('lookup' in props) props.lookup(await wallet.account())
+      if ('lookup' in props) props.lookup(await wallet.account(props.profile))
       else
         set(
           'point' in props
-            ? await wallet.refund(props.point)
-            : await wallet.place(props.round, choice, stakeAmount(amount)),
+            ? await wallet.refund(props.profile, props.point)
+            : await wallet.place(props.profile, props.round, choice, stakeAmount(amount)),
         )
     } catch (err) {
       set(err instanceof Error ? err.message : zh ? '钱包连接失败' : 'Wallet unavailable')
