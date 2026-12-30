@@ -99,7 +99,28 @@ export const en = {
   light: 'Light',
   dark: 'Dark',
   language: 'Language',
-  help: 'How to play',
+  help: 'Q&A',
+  questionsShort: 'Q&A',
+  questionsBefore: 'Placing and finding a bet',
+  questionsResults: 'Results and prizes',
+  questionsRefunds: 'Missing bets and refunds',
+  howStart: 'What do I bet on, and can I practice first?',
+  startRule: rule(
+    '3.1, 4.2',
+    'In Playground, pick a round and a group of Bitcoin payout addresses, then try a bet with simulated CKB. On a configured testnet, check the pool, period, group and minimum stake. Each bet puts its full CKB amount at stake. The minimum is at least 300 test CKB.',
+  ),
+  howLookup: 'Where can I find my bet later?',
+  lookupRule: rule(
+    '4.3, 6.3',
+    'On a connected network, open Bet history and enter the payout lock hash. Check the pool, period and bet outpoint against the roster. A confirmed bet can still be waiting for collection. After sealing, the roster is final.',
+  ),
+  howConfirm: 'The target block was mined. Is the payout final?',
+  confirmRule: rule(
+    '3.2, 5.2',
+    'The later blocks add confirmations. Only the target block decides the winner. Wait for the depth set for this round (at least five more blocks), then for the proof and CKB settlement. A Bitcoin reorganization can change a provisional result.',
+  ),
+  howMissing: 'My bet is outside the sealed roster. How do I recover it?',
+  howLateProof: 'The roster is sealed, but proof is late. When can I get a refund?',
   back: 'Back to races',
   close: 'Close',
   prev: 'Previous',
@@ -417,7 +438,7 @@ export const en = {
   ),
   waitRule: rule(
     '6.3',
-    'If proof is still missing at the deadline, anyone can request a refund of current stakes. The previous prize stays locked. Two hours after that request confirms, someone must send the refund transaction. You can do both steps yourself.',
+    'If proof is missing at the result deadline, anyone can request a refund. The waiting period starts when that request confirms (two hours in Playground). After it ends, anyone can submit the refund. Valid proof can still settle the round until the refund confirms. Only current stakes are returned. The previous prize stays in the pool.',
   ),
   missRule: rule(
     '4.8',
@@ -492,22 +513,19 @@ export const en = {
   howFee: 'What does the operator charge?',
   howCollection: 'When does my bet enter the pool?',
   howCarry: 'What if nobody picked the winner?',
-  howRefund: 'What if my bet is missing or proof is late?',
   howRate: 'How is win rate calculated?',
   example: 'Example',
-  first: 'Example A',
-  second: 'Example B',
   blockExample: rule(
     '3.2',
     'Consider two possible results at the same target. If A gets 80%, no group qualifies and current stakes are refunded. If B gets 92%, B wins.',
   ),
   operatorRule: rule(
     '5.2, 结-7',
-    'When someone picks the winner, the operator collects 2% of the total pot once, including the prior prize. There is no fee on a rollover or refund.',
+    'On a winning payout the operator charges the rate set for this pool once on the whole prize, including carry. The Playground example uses 2%. There is no fee on a rollover or refund.',
   ),
   collectionRule: rule(
     '4.3, 4.8',
-    'Only the operator can collect bets. Betting stops after 60 minutes. The operator has 30 minutes to check the final batch before sealing can begin. The roster freezes when the seal confirms.',
+    'Only the operator can collect your bet. In Playground, betting closes after 60 minutes and sealing can begin 30 minutes later. Check the deadlines for your round. The roster freezes when the seal transaction confirms.',
   ),
   splitExample: rule(
     '5.2, R-131',
@@ -515,8 +533,6 @@ export const en = {
   ),
   feeDisplay: '2% of the full pot at payout',
   rateExample: rule('6.4', 'In {total} races, this group won {hits}. That gives it a {rate} win rate.'),
-  groupA: 'Group A',
-  groupB: 'Group B',
   rateShort: '{hits} / {total}',
   rateMini: '{hits}/{total}',
   feeShort: rule(

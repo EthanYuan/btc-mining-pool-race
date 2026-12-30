@@ -51,6 +51,7 @@ H 没有命中候选时，退本期下注，历史奖金保留。证明无效或
 | [网络配置](docs/deployment.zh-CN.md) | 主网和测试网各有公开清单、只读服务配置与独立索引。可离线检查配置。两份清单均未登记 Race 合约。 |
 | 主办方与观察者 | [SQLite 只读服务](apps/race-feed/README.zh-CN.md)、按池核对与执行，以及[独立漏单报告](tools/omission-report/README.zh-CN.md)。 |
 | [Blockrace](apps/web/README.zh-CN.md) | Testnet4、只读主网及独立练习场。UniSat 交易需要已登记合约的测试网。 |
+| 玩法问答 | 在练习场或网络页的页眉打开问答，查询下注是否入池、赛果、分奖、滚存和退款。 |
 
 ## 合约检查
 

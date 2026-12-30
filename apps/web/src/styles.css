@@ -148,7 +148,6 @@ code {
 .how,
 .modal-head,
 .summary-grid,
-.explain,
 .check {
   display: flex;
   align-items: center;
@@ -191,8 +190,7 @@ header {
 .brand em,
 .panel-head h2 svg,
 .link,
-.text-btn,
-.explain > svg:first-child {
+.text-btn {
   color: var(--accent);
 }
 nav {
@@ -570,8 +568,7 @@ h1 {
   gap: 18px;
   margin-top: 18px;
 }
-.panel,
-.explain {
+.panel {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 15px;
@@ -984,22 +981,6 @@ details[open] > summary > svg:last-child {
 .check {
   gap: 8px;
 }
-.explain {
-  width: 100%;
-  padding: 16px;
-  gap: 12px;
-  text-align: left;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
-  margin-top: 14px;
-}
-.explain b {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--text);
-  font-size: 14px;
-}
 .notice p,
 .modal-body p {
   line-height: 1.75;
@@ -1119,11 +1100,6 @@ dialog::backdrop {
   font-size: 13px;
   color: var(--muted);
   margin: 10px 0;
-}
-.help-art {
-  height: 135px;
-  background: #101315 url(/finish.webp) center / cover;
-  border-radius: 10px;
 }
 .how {
   align-items: flex-start;
@@ -1447,9 +1423,6 @@ footer {
     font-size: 13px;
     gap: 5px;
   }
-  .tools .square[title]:nth-child(2) {
-    display: none;
-  }
   .mast > .tools {
     gap: 4px;
   }
@@ -1505,9 +1478,6 @@ footer {
     grid-column: 2;
     grid-row: 1;
   }
-  .tools .square[title]:nth-child(2) {
-    display: inline-flex;
-  }
   nav {
     grid-row: 2;
     grid-column: 1/-1;
@@ -1531,9 +1501,6 @@ footer {
   }
   .arena-grid:has(.notice) .rail {
     order: -1;
-  }
-  .rail:has(.notice) .explain {
-    display: none;
   }
   .ticket {
     scroll-margin-top: 14px;
@@ -1716,8 +1683,7 @@ footer {
     font-size: 11px;
     padding: 4px 7px;
   }
-  .tools .lang svg,
-  .mast .tools > button:nth-child(2) {
+  .tools .lang svg {
     display: none;
   }
   nav {
@@ -2247,9 +2213,6 @@ footer {
   }
 }
 @media (max-width: 540px) {
-  .mast .tools .square[title]:nth-child(2) {
-    display: none;
-  }
   .mast > .tools {
     gap: 4px;
   }
@@ -2401,29 +2364,6 @@ footer {
     font-size: 12px;
   }
 }
-.story-blocks {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 12px;
-}
-.story-blocks div {
-  display: grid;
-  gap: 4px;
-  padding: 12px 15px;
-  background: var(--base);
-  border-radius: 10px;
-}
-.story-blocks strong {
-  font-size: 17px;
-}
-.story-blocks div:last-child {
-  background: var(--wash);
-  color: var(--accent);
-}
-.story-blocks span {
-  font-size: 13px;
-}
 .modal-body p.example {
   padding: 13px;
   border-left: 3px solid var(--accent);
@@ -2453,15 +2393,6 @@ footer {
   }
   .option-grid .rate-mini {
     display: block;
-  }
-  .story-blocks {
-    gap: 6px;
-  }
-  .story-blocks div {
-    padding: 9px;
-  }
-  .story-blocks strong {
-    font-size: 14px;
   }
 }
 
@@ -3147,4 +3078,29 @@ footer {
   .practice-strip span svg {
     display: none;
   }
+}
+
+.questions-trigger {
+  flex: 0 0 auto;
+  align-self: center;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.questions-trigger:hover { color: var(--accent); }
+.questions-short { display: none; }
+.race-questions + .race-questions { margin-top: 20px; }
+.race-questions h3 { margin: 12px 0 6px; color: var(--muted); font-size: 13px; }
+.race-questions summary { min-height: 44px; gap: 12px; }
+.race-questions summary svg { flex: none; }
+@media (max-width: 560px) {
+  .questions-trigger { min-height: 30px; padding: 4px 6px; font-size: 12px; }
+  .questions-full { display: none; }
+  .questions-short { display: inline; }
 }

@@ -7,6 +7,7 @@ import { enterPlayground } from '../lib/mode.ts'
 import { time } from '../lib/names.ts'
 import { useLanguage, useTheme } from '../state.ts'
 import { Horse, Icon } from './ui.tsx'
+import { RaceQuestionsEntry } from './RaceQuestions.tsx'
 import { Lookup, Races } from './LiveRounds.tsx'
 import '../live.css'
 
@@ -55,6 +56,7 @@ export function LivePlayer({ source }: { source: TestnetSource }) {
               <Icon name="play" size={13} />
               {t.playground}
             </a>
+            <RaceQuestionsEntry />
             <button
               className="lang"
               onClick={() => setLanguage(t.zh ? 'en' : 'zh-CN')}
