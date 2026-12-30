@@ -65,3 +65,4 @@
 | 用 SQLite 保存可回滚的个人注单历史 | `make check` |
 | 从 CKB 恢复赛期并处理重组 | `make check` |
 | 读取目标区块并给出暂定结果 | `make check` |
+| 提供只读赛况与个人注单查询 | `make check` |

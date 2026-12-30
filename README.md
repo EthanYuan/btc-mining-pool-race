@@ -65,3 +65,4 @@ Run `make setup` once and `make check` offline.
 | Index player history and reversible checkpoints in SQLite | `make check` |
 | Follow canonical CKB rounds through restarts and forks | `make check` |
 | Read provisional Bitcoin results from the target coinbase | `make check` |
+| Serve read-only round snapshots and personal bet history | `make check` |
